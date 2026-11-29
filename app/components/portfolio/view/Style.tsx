@@ -17,6 +17,7 @@ export const Page = styled.div`
   min-height: 100%;
   background: var(--portfolio-bg);
   color: var(--portfolio-text);
+  font-family: var(--portfolio-sans), sans-serif;
   display: flex;
   flex-direction: column;
   container-type: inline-size;
@@ -376,10 +377,6 @@ export const ProjectCardContainer = styled(GalleryItemContainer)`
 export const ProjectImage = styled(GalleryItemImage)`
   height: auto;
   aspect-ratio: 16 / 10;
-
-  @media (min-width: 768px) {
-    height: auto;
-  }
 `;
 
 /* Shown when a project has no image: neutral, like the photo frame in Figma,
