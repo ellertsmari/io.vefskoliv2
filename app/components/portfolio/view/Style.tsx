@@ -9,12 +9,18 @@ const BREAKPOINT = "768px";
 const CV_WIDTH = "144px";
 const LOGO_TEXT_OFFSET = "50px";
 
+/* Queries the page's own width (set on Page below), so the builder's
+   mobile preview gets the phone layout even in a wide window. */
+const CONTAINER = "@container portfolio";
+
 export const Page = styled.div`
   min-height: 100%;
   background: var(--portfolio-bg);
   color: var(--portfolio-text);
   display: flex;
   flex-direction: column;
+  container-type: inline-size;
+  container-name: portfolio;
 `;
 
 export const Container = styled.div`
@@ -22,7 +28,7 @@ export const Container = styled.div`
   max-width: 1280px;
   margin: 0 auto;
   /* 16px on phones, growing to 32px: the same edge spacing as the LMS pages. */
-  padding: 0 clamp(16px, 2vw, 32px);
+  padding: 0 clamp(16px, 2cqi, 32px);
 `;
 
 /* ---------- Header ---------- */
@@ -51,7 +57,7 @@ export const HeaderRow = styled.div`
     border-bottom: 1.5px solid var(--portfolio-line);
   }
 
-  @media (max-width: ${BREAKPOINT}) {
+  ${CONTAINER} (max-width: ${BREAKPOINT}) {
     &::after {
       left: 0;
     }
@@ -65,7 +71,7 @@ export const LogoWrap = styled.div`
   filter: var(--portfolio-logo-filter);
   margin-bottom: -24px; /* the header line runs through the middle of the logo */
 
-  @media (max-width: ${BREAKPOINT}) {
+  ${CONTAINER} (max-width: ${BREAKPOINT}) {
     margin-bottom: 0; /* the logo sits on its own row above the tabs */
   }
 `;
@@ -74,7 +80,7 @@ export const Tabs = styled.nav`
   display: flex;
   margin-right: ${CV_WIDTH}; /* the CV button hangs in this gap, below the line */
 
-  @media (max-width: ${BREAKPOINT}) {
+  ${CONTAINER} (max-width: ${BREAKPOINT}) {
     margin-right: 0;
     width: 100%;
   }
@@ -114,7 +120,7 @@ export const Tab = styled.button<{ $active: boolean }>`
     outline-offset: 2px;
   }
 
-  @media (max-width: ${BREAKPOINT}) {
+  ${CONTAINER} (max-width: ${BREAKPOINT}) {
     flex: 1; /* three equal tabs across the screen */
     min-width: 0;
     padding: 0 14px;
@@ -138,7 +144,7 @@ export const Location = styled.span`
   text-transform: uppercase;
   color: var(--portfolio-muted);
 
-  @media (max-width: ${BREAKPOINT}) {
+  ${CONTAINER} (max-width: ${BREAKPOINT}) {
     padding-left: 0;
   }
 `;
@@ -166,7 +172,7 @@ export const CvLink = styled.a`
     outline-offset: 2px;
   }
 
-  @media (max-width: ${BREAKPOINT}) {
+  ${CONTAINER} (max-width: ${BREAKPOINT}) {
     min-width: 0;
     min-height: 29px; /* smaller text: a lower button keeps it as close to the line as the tabs' text */
     width: calc(100% / 3); /* same width as the contact tab above it */
@@ -193,7 +199,7 @@ export const HeroSection = styled.section<{ $withPhoto?: boolean }>`
   ${({ $withPhoto }) =>
     $withPhoto &&
     css`
-      @media (min-width: ${BREAKPOINT}) {
+      ${CONTAINER} (min-width: ${BREAKPOINT}) {
         display: grid;
         grid-template-columns: 1fr 25%; /* the photo grows with the page, the text keeps its room */
         gap: 32px;
@@ -212,7 +218,7 @@ export const HeroPhoto = styled.div`
   border-radius: var(--radius-lg);
   overflow: hidden;
 
-  @media (min-width: ${BREAKPOINT}) {
+  ${CONTAINER} (min-width: ${BREAKPOINT}) {
     margin-top: 0;
   }
 
@@ -240,7 +246,7 @@ export const HeroPhotoPlaceholder = styled(HeroPhoto)`
 export const HeroName = styled.h1`
   margin: 0;
   font-family: var(--portfolio-sans), sans-serif;
-  font-size: clamp(3rem, 8vw, 6rem);
+  font-size: clamp(3rem, 8cqi, 6rem);
   font-weight: 500;
   line-height: 1;
   letter-spacing: -0.04em;
@@ -272,17 +278,17 @@ export const HeroLines = styled.p`
    at 1280px. Both tabs use the same sizes, so the hero doesn't jump when
    switching tabs. */
 export const Headline = styled.span`
-  font-size: clamp(1.75rem, 4vw, 3.25rem);
+  font-size: clamp(1.75rem, 4cqi, 3.25rem);
   font-weight: 700;
 `;
 
 export const Tagline = styled.span`
   color: var(--portfolio-accent);
   font-family: var(--portfolio-serif), serif;
-  font-size: clamp(1.5rem, 3.1vw, 2.5rem);
+  font-size: clamp(1.5rem, 3.1cqi, 2.5rem);
   letter-spacing: 0.02em;
 
-  @media (max-width: ${BREAKPOINT}) {
+  ${CONTAINER} (max-width: ${BREAKPOINT}) {
     margin-left: auto;
   }
 `;
@@ -333,7 +339,7 @@ export const WorksGrid = styled.div<{ $columns: 1 | 2 | 3 }>`
   ${({ $columns }) =>
     $columns === 1 &&
     css`
-      @media (min-width: ${BREAKPOINT}) {
+      ${CONTAINER} (min-width: ${BREAKPOINT}) {
         & > * {
           flex-direction: row;
         }
@@ -349,12 +355,12 @@ export const WorksGrid = styled.div<{ $columns: 1 | 2 | 3 }>`
   ${({ $columns }) =>
     $columns === 3 &&
     css`
-      @media (max-width: 1100px) {
+      ${CONTAINER} (max-width: 1100px) {
         grid-template-columns: repeat(2, 1fr);
       }
     `}
 
-  @media (max-width: ${BREAKPOINT}) {
+  ${CONTAINER} (max-width: ${BREAKPOINT}) {
     grid-template-columns: 1fr; /* one card per row on phones */
   }
 `;
@@ -470,7 +476,7 @@ export const Facts = styled.dl`
 
   /* On phones: 2 × 2 like a table without an outer border, with thin
      lines only between the cells (see Fact). */
-  @media (max-width: ${BREAKPOINT}) {
+  ${CONTAINER} (max-width: ${BREAKPOINT}) {
     grid-auto-flow: row;
     grid-template-columns: repeat(2, 1fr);
     border: none;
@@ -485,7 +491,7 @@ export const Fact = styled.div`
     border-left: 1px solid var(--portfolio-divider);
   }
 
-  @media (max-width: ${BREAKPOINT}) {
+  ${CONTAINER} (max-width: ${BREAKPOINT}) {
     padding: 12px 16px 12px 0;
 
     & + & {
@@ -573,7 +579,7 @@ export const FooterBar = styled.footer`
 
 export const FooterHeading = styled.h2`
   margin: 0 0 24px;
-  font-size: clamp(2rem, 3.75vw, 3rem);
+  font-size: clamp(2rem, 3.75cqi, 3rem);
   line-height: 1.05;
   font-weight: 700;
 `;
@@ -590,6 +596,12 @@ export const FooterLinks = styled.div`
       background: transparent;
       color: var(--portfolio-footer-text);
     }
+  }
+
+  ${CONTAINER} (max-width: ${BREAKPOINT}) {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
   }
 `;
 
@@ -626,6 +638,10 @@ export const FooterLink = styled.a<{ $primary?: boolean }>`
   &:focus-visible {
     outline: 2px solid var(--theme-module3-60);
     outline-offset: 2px;
+  }
+
+  ${CONTAINER} (max-width: ${BREAKPOINT}) {
+    min-width: 0;
   }
 `;
 
