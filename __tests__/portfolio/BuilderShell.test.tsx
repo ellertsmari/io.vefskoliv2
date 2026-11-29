@@ -160,7 +160,16 @@ describe("Portfolio Builder shell", () => {
   });
 
   test("renders the real PortfolioView and switches device widths", async () => {
-    localStorage.setItem("portfolio-draft:test-student", JSON.stringify({ ...mockLocalDraft, basedOn: null, content: { ...mockLocalDraft.content, theme: "minimal", projects: [{ ...mockLocalDraft.content.projects[0], title: "My saved project" }] } }));
+    const savedDraft = {
+      ...mockLocalDraft,
+      basedOn: null,
+      content: {
+        ...mockLocalDraft.content,
+        theme: "minimal",
+        projects: [{ ...mockLocalDraft.content.projects[0], title: "My saved project" }],
+      },
+    };
+    localStorage.setItem("portfolio-draft:test-student", JSON.stringify(savedDraft));
     const { container } = render(<PortfolioBuilderPage />);
     await screen.findByText("Not published yet");
 
