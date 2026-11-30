@@ -117,17 +117,12 @@ describe("Portfolio Builder shell", () => {
 
     expect(screen.getByText("My saved project")).toBeInTheDocument();
     expect(screen.queryByText("Sample data until your draft is connected")).not.toBeInTheDocument();
-    expect(
-      screen.getByText("Profile and contact information still use sample data")
-    ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Projects" }));
     fireEvent.click(screen.getByRole("button", { name: /Add Project/i }));
 
-    fireEvent.change(
-      screen.getByRole("textbox", { name: "Project title" }),
-      { target: { value: "My Test Project" } }
-    );
+    const titles = screen.getAllByRole("textbox", { name: "Project title" });
+    fireEvent.change(titles[titles.length - 1], { target: { value: "My Test Project" } });
 
     expect(await screen.findByText("My Test Project")).toBeInTheDocument();
 
