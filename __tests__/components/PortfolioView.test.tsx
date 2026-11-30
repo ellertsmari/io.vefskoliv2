@@ -75,6 +75,12 @@ describe("PortfolioView", () => {
     render(<PortfolioView portfolio={withoutLinks} />);
 
     expect(screen.queryByRole("link", { name: "download CV" })).not.toBeInTheDocument();
+    // The buttons stay for the design, but they are not links when empty.
+    expect(screen.getByText("download CV")).toHaveAttribute("aria-disabled", "true");
+    const footer = within(screen.getByRole("contentinfo"));
+    for (const label of ["E-MAIL", "LinkedIn", "GitHub", "CV"]) {
+      expect(footer.getByText(label)).toHaveAttribute("aria-disabled", "true");
+    }
     // Project cards keep their own GitHub links; the footer has none left.
     expect(within(screen.getByRole("contentinfo")).queryAllByRole("link")).toHaveLength(0);
   });

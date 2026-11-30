@@ -178,6 +178,11 @@ export const CvLink = styled.a`
   ${CONTAINER} (max-width: ${BREAKPOINT}) {
     display: none;
   }
+
+  /* No CV uploaded: it looks and hovers the same, but is not a link. */
+  &[aria-disabled="true"] {
+    cursor: default;
+  }
 `;
 
 /* ---------- Main ---------- */
@@ -602,7 +607,7 @@ export const FooterLinks = styled.div`
   /* The white fill follows the pointer: while any link is hovered,
      the others (including E-MAIL) go back to the outline style. */
   @media (hover: hover) {
-    &:hover > a:not(:hover):not([data-accent]) {
+    &:hover > :not(:hover):not([data-accent]) {
       background: transparent;
       color: var(--portfolio-footer-text);
     }
@@ -670,6 +675,11 @@ export const FooterLink = styled.a<{ $primary?: boolean }>`
     &[data-accent] {
       ${accentFill}
     }
+  }
+
+  /* An empty field: it looks and hovers the same, but is not a link. */
+  &[aria-disabled="true"] {
+    cursor: default;
   }
 `;
 
