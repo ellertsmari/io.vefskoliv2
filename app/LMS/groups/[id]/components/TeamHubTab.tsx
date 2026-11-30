@@ -673,13 +673,10 @@ const groupFeedback = (entries: StudentFeedbackEntry[]): FeedbackGroup[] => {
       students.push(entry);
       continue;
     }
-    const key = `${entry.evaluatorKind}:${entry.evaluatorName}`;
+    const key = `${entry.evaluatorKind}:${entry.evaluatorName}:${entry.evaluatorTitle ?? ""}`;
     const group = named.get(key) ?? {
       key,
-      label:
-        entry.evaluatorKind === "judge"
-          ? `${entry.evaluatorName} — industry judge`
-          : `${entry.evaluatorName} — teacher`,
+      label: `${entry.evaluatorName} — ${entry.evaluatorTitle ?? entry.evaluatorKind}`,
       entries: [],
     };
     group.entries.push(entry);

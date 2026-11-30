@@ -4,6 +4,7 @@ import { GroupProject, GroupProjectLean } from "models/groupProject";
 import { Team } from "models/team";
 import { TeamEvaluation } from "models/teamEvaluation";
 import { logError } from "utils/errors";
+import { judgeDisplay } from "constants/groupWork";
 import {
   ShowcaseCard,
   ShowcaseIndex,
@@ -91,7 +92,7 @@ async function showcaseQuotes(
     team: team._id,
   })
     .populate("evaluator", "name role")
-    .populate("judge", "name showcaseNameConsent")
+    .populate("judge", "name displayName displayTitle showcaseNameConsent")
     .lean();
 
   /* eslint-disable @typescript-eslint/no-explicit-any -- lean() docs are untyped */
@@ -111,8 +112,9 @@ async function showcaseQuotes(
 /* eslint-disable-next-line @typescript-eslint/no-explicit-any -- lean() docs are untyped */
 const attributionFor = (row: any): string => {
   if (row.judge) {
-    return row.judge.showcaseNameConsent && row.judge.name
-      ? `${row.judge.name}, industry judge`
+    const { name, title } = judgeDisplay(row.judge);
+    return row.judge.showcaseNameConsent && name
+      ? `${name}, ${title}`
       : "An industry judge";
   }
   if (row.evaluator?.role === "teacher") {

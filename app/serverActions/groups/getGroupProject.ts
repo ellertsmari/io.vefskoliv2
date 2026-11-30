@@ -16,6 +16,7 @@ import {
 } from "types/groupTypes";
 import {
   clampGrade,
+  judgeDisplay,
   peerGradeFactor,
   projectGradeFromScores,
   round1,
@@ -159,7 +160,7 @@ export async function getGroupProject(
           team: myTeam._id,
         })
           .populate("evaluator", "name role")
-          .populate("judge", "name focus")
+          .populate("judge", "name focus displayName displayTitle showcaseNameConsent")
           .lean();
 
         /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -182,7 +183,15 @@ export async function getGroupProject(
               evaluatorName:
                 kind === "student"
                   ? null
-                  : entry.evaluator?.name || entry.judge?.name || "Unknown",
+                  : entry.evaluator?.name ||
+                    judgeDisplay(entry.judge).name ||
+                    "Unknown",
+              evaluatorTitle:
+                kind === "judge"
+                  ? judgeDisplay(entry.judge).title
+                  : kind === "teacher"
+                    ? "teacher"
+                    : null,
             };
           });
 
