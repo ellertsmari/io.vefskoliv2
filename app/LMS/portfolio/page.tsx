@@ -11,10 +11,16 @@ import type { PortfolioStepId } from "./builder/steps";
 export default function PortfolioBuilderPage() {
   const [activeStep, setActiveStep] = useState<PortfolioStepId>("profile");
   const { 
-    draft, 
+    draft,
+    updateProfile,
+    updateAvailability,
     isLoaded,
     error,
     setTheme,
+    addProject,
+    updateProject,
+    removeProject,
+    updateContact,
   } = useDraft();
 
   const publicationStatus = !isLoaded
@@ -31,8 +37,23 @@ export default function PortfolioBuilderPage() {
 
       <div className={styles.workspace}>
         <StepRail activeStep={activeStep} onStepChange={setActiveStep} />
-        <SidePanel activeStep={activeStep} draft={draft} setTheme={setTheme} />
-        <Preview draft={draft} />
+        {isLoaded && !error && (
+          <SidePanel
+            activeStep={activeStep}
+            draft={draft}
+            setTheme={setTheme}
+            profile={draft.content.profile}
+            availability={draft.content.availability}
+            updateProfile={updateProfile}
+            updateAvailability={updateAvailability}
+            addProject={addProject}
+            updateProject={updateProject}
+            removeProject={removeProject}
+            updateContact={updateContact}
+            contactReady={isLoaded && !error}
+          />
+        )}
+        {isLoaded && !error ? <Preview draft={draft} /> : <p role="status">{error || "Loading preview..."}</p>}
       </div>
     </main>
   );

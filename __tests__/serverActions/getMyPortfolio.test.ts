@@ -13,7 +13,7 @@ import {
 import { auth } from "../../auth";
 import { Portfolio } from "models/portfolio";
 import { getMyPortfolio } from "serverActions/portfolio/getMyPortfolio";
-import { mockPortfolioContent } from "utils/portfolio/mockPortfolio";
+import { mockPortfolioContent } from "__tests__/__mocks__/mockPortfolio";
 import { ErrorMessages } from "utils/errors";
 
 // Replace the real login function during tests
