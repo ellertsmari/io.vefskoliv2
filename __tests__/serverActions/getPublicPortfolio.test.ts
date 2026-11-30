@@ -12,7 +12,7 @@ import {
 import { auth } from "../../auth";
 import { Portfolio } from "models/portfolio";
 import { getPublicPortfolio } from "serverActions/portfolio/getPublicPortfolio";
-import { mockPortfolioContent } from "utils/portfolio/mockPortfolio";
+import { mockPortfolioContent } from "__tests__/__mocks__/mockPortfolio";
 
 // Replace the real login function during tests
 jest.mock("../../auth", () => ({

@@ -1,4 +1,4 @@
-import { mockLocalDraft } from "../../app/utils/portfolio/mockPortfolio";
+import { mockLocalDraft } from "../__mocks__/mockPortfolio";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import PortfolioBuilderPage from "../../app/LMS/portfolio/page";
