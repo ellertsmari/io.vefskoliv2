@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PortfolioView } from "app/components/portfolio/view/PortfolioView";
+import { mockPublicPortfolio } from "utils/portfolio/mockPortfolio";
 import type { LocalDraft, PublicPortfolio } from "types/portfolioTypes";
 import styles from "./Preview.module.css";
 
@@ -11,13 +12,31 @@ type PreviewProps = {
 
 export default function Preview({ draft }: PreviewProps) {
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
-  const previewPortfolio: PublicPortfolio = { content: draft.content };
+  const [showExample, setShowExample] = useState(false);
+  // The example keeps the student's theme and accent, so a theme can be judged on a full page.
+  const previewPortfolio: PublicPortfolio = showExample
+    ? {
+        content: {
+          ...mockPublicPortfolio.content,
+          theme: draft.content.theme,
+          accentColor: draft.content.accentColor,
+        },
+      }
+    : { content: draft.content };
   return (
     <section className={styles.preview} aria-label="Portfolio preview">
       <div className={styles.toolbar}>
         <div className={styles.previewLabel}>
           <span className={styles.dot} aria-hidden="true" />
           Portfolio preview
+          {/* Not in the Figma toolbar: a quiet link, so the design stays the same. */}
+          <button
+            type="button"
+            className={styles.exampleToggle}
+            onClick={() => setShowExample((shown) => !shown)}
+          >
+            {showExample ? "Back to my draft" : "Show example"}
+          </button>
         </div>
         <div className={styles.devices} role="group" aria-label="Preview device options">
           <button

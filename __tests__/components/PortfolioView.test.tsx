@@ -3,7 +3,7 @@
  */
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { PortfolioView } from "app/components/portfolio/view/PortfolioView";
-import { mockPublicPortfolio } from "__tests__/__mocks__/mockPortfolio";
+import { mockPublicPortfolio } from "utils/portfolio/mockPortfolio";
 import type { PublicPortfolio } from "types/portfolioTypes";
 
 describe("PortfolioView", () => {
