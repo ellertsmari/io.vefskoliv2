@@ -7,6 +7,10 @@ import { Team } from "models/team";
 import { TeamEvaluation } from "models/teamEvaluation";
 import { JudgeView } from "types/groupTypes";
 import {
+  JUDGE_DISPLAY_NAME_MAX,
+  JUDGE_DISPLAY_TITLE_MAX,
+} from "constants/groupWork";
+import {
   ActionResult,
   ErrorMessages,
   failure,
@@ -40,6 +44,8 @@ async function findInvitation(token: string) {
     name: string;
     focus: "all" | "design" | "code";
     showcaseNameConsent?: boolean;
+    displayName?: string;
+    displayTitle?: string;
   } | null>();
 }
 
@@ -68,6 +74,8 @@ export async function getJudgeView(token: string): Promise<JudgeView | null> {
         name: invitation.name,
         focus: invitation.focus,
         showcaseNameConsent: !!invitation.showcaseNameConsent,
+        displayName: invitation.displayName ?? "",
+        displayTitle: invitation.displayTitle ?? "",
       },
       myEvaluations: groupEvaluationEntriesByTeam(myEvals),
     };
@@ -141,6 +149,8 @@ export async function submitJudgeEvaluation(
 const ShowcaseConsentSchema = z.object({
   token: tokenSchema,
   allow: z.boolean(),
+  displayName: z.string().trim().max(JUDGE_DISPLAY_NAME_MAX).optional(),
+  displayTitle: z.string().trim().max(JUDGE_DISPLAY_TITLE_MAX).optional(),
 });
 
 /**
@@ -148,24 +158,42 @@ const ShowcaseConsentSchema = z.object({
  * publish?" — set here, on their page, and nowhere else: like the students'
  * showcase consent, nobody can answer it on somebody else's behalf, and it can
  * be taken back at any time, including long after the judging is over.
+ *
+ * With it come the name and title they want to go by. Leaving one out keeps
+ * what is stored; sending it empty clears it, back to the invitation name or
+ * "industry judge". They are kept when consent is withdrawn, so ticking the
+ * box again does not ask twice — judgeDisplay() ignores them meanwhile.
  */
 export async function setJudgeShowcaseConsent(data: {
   token: string;
   allow: boolean;
+  displayName?: string;
+  displayTitle?: string;
 }): Promise<ActionResult<void>> {
   const validated = ShowcaseConsentSchema.safeParse(data);
-  if (!validated.success) return failure(ErrorMessages.INVALID_INPUT);
+  if (!validated.success) return invalidInput(validated.error);
+  const { token, allow, displayName, displayTitle } = validated.data;
 
   try {
+    const $set: Record<string, unknown> = { showcaseNameConsent: allow };
+    const $unset: Record<string, 1> = {};
+    for (const [field, value] of [
+      ["displayName", displayName],
+      ["displayTitle", displayTitle],
+    ] as const) {
+      if (value === undefined) continue;
+      if (value) $set[field] = value;
+      else $unset[field] = 1;
+    }
     const result = await JudgeInvitation.updateOne(
-      { token: validated.data.token },
-      { $set: { showcaseNameConsent: validated.data.allow } }
+      { token },
+      { $set, ...(Object.keys($unset).length > 0 ? { $unset } : {}) }
     );
     if (result.matchedCount === 0) {
       return failure(ErrorMessages.NOT_FOUND("Invitation"));
     }
     return successNoData(
-      validated.data.allow
+      allow
         ? "Thank you — teams may name you on quotes they publish"
         : "Your name will not appear on the public showcase"
     );

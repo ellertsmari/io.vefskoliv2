@@ -3,9 +3,13 @@ import { randomBytes } from "node:crypto";
 import { ObjectId } from "mongodb";
 import { z } from "zod";
 import { GroupProject } from "models/groupProject";
-import { JudgeInvitation } from "models/judgeInvitation";
+import { JudgeInvitation, JudgeInvitationType } from "models/judgeInvitation";
 import { TeamEvaluation } from "models/teamEvaluation";
-import { JUDGE_FOCUS_OPTIONS, JudgeFocus } from "constants/groupWork";
+import {
+  JUDGE_FOCUS_OPTIONS,
+  JudgeFocus,
+  judgeDisplay,
+} from "constants/groupWork";
 import { SerializedJudgeInvitation } from "types/groupTypes";
 import {
   ActionResult,
@@ -120,7 +124,7 @@ export async function listJudgeInvitations(
   try {
     const invitations = await JudgeInvitation.find({ project: projectId })
       .sort({ createdAt: 1 })
-      .lean();
+      .lean<JudgeInvitationType[]>();
     const submittedJudges = new Set(
       (
         await TeamEvaluation.distinct("judge", {
@@ -131,6 +135,8 @@ export async function listJudgeInvitations(
     return invitations.map((invitation) => ({
       _id: String(invitation._id),
       name: invitation.name,
+      displayName: judgeDisplay(invitation).name,
+      displayTitle: judgeDisplay(invitation).title,
       focus: invitation.focus,
       token: invitation.token,
       showcaseNameConsent: !!invitation.showcaseNameConsent,

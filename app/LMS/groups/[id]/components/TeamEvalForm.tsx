@@ -270,7 +270,7 @@ export const TeamEvalForm = ({
       description: item.description || undefined,
       complete: entry.score !== null,
       optional,
-      missingHint: "Pick a score to continue",
+      missingHint: "Not scored yet",
       content: (
         <>
           <ScoreRow>

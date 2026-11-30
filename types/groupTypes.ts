@@ -220,6 +220,8 @@ export type StudentFeedbackEntry = {
   evaluatorKind: "teacher" | "judge" | "student";
   /** Set for teachers and judges; always null for students. */
   evaluatorName: string | null;
+  /** What follows the name: "teacher", or the judge's own title. */
+  evaluatorTitle: string | null;
 };
 
 /**
@@ -396,7 +398,11 @@ export type EvaluationReports = {
 // External judges
 export type SerializedJudgeInvitation = {
   _id: string;
+  /** The name the teacher invited them under. */
   name: string;
+  /** What they go by: their own choice once opted in, else the above. */
+  displayName: string;
+  displayTitle: string;
   focus: JudgeFocus;
   token: string;
   hasSubmitted: boolean;
@@ -407,7 +413,15 @@ export type SerializedJudgeInvitation = {
 export type JudgeView = {
   project: SerializedGroupProject;
   teams: SerializedTeam[];
-  judge: { name: string; focus: JudgeFocus; showcaseNameConsent: boolean };
+  judge: {
+    /** The name the teacher invited them under. */
+    name: string;
+    focus: JudgeFocus;
+    showcaseNameConsent: boolean;
+    /** Their stored choices, "" when they have not made one. */
+    displayName: string;
+    displayTitle: string;
+  };
   // own submissions keyed by teamId
   myEvaluations: Record<string, TeamEvaluationEntry[]>;
 };

@@ -37,8 +37,13 @@ import { dueLifecycleUpdates } from "serverActions/groups/lifecycle";
 import {
   createJudgeInvitation,
   deleteJudgeInvitation,
+  listJudgeInvitations,
 } from "serverActions/groups/manageJudges";
-import { submitJudgeEvaluation } from "serverActions/groups/judgeActions";
+import {
+  getJudgeView,
+  setJudgeShowcaseConsent,
+  submitJudgeEvaluation,
+} from "serverActions/groups/judgeActions";
 import { JudgeInvitation } from "models/judgeInvitation";
 import { TeamEvaluation } from "models/teamEvaluation";
 import { UserDocument } from "models/user";
@@ -1210,6 +1215,23 @@ describe("group work server actions", () => {
       expect(JSON.stringify(feedback)).not.toContain(studentC.name);
       // No individual scores reach a student, ever.
       expect(JSON.stringify(feedback)).not.toContain("score");
+      expect(fromTeacher?.evaluatorTitle).toBe("teacher");
+      expect(fromJudge?.evaluatorTitle).toBe("industry judge");
+      expect(fromStudent?.evaluatorTitle).toBeNull();
+
+      // Once the judge opts in, the team reads the name and title they chose.
+      await setJudgeShowcaseConsent({
+        token: invitation.data.token,
+        allow: true,
+        displayName: "Judith Sheindlin",
+        displayTitle: "Lead Designer at Acme",
+      });
+      loginAs(studentA);
+      const renamed = (await getGroupProject(projectId))?.myTeamFeedback.find(
+        (e) => e.evaluatorKind === "judge"
+      );
+      expect(renamed?.evaluatorName).toBe("Judith Sheindlin");
+      expect(renamed?.evaluatorTitle).toBe("Lead Designer at Acme");
     });
 
     it("holds the scores back until the teachers release them", async () => {
@@ -2209,6 +2231,72 @@ describe("group work server actions", () => {
         overallComment: "",
       });
       expect(badToken.success).toBe(false);
+    });
+
+    it("a judge who opts in is known by the name and title they chose, everywhere", async () => {
+      const { project, team, token } = await invite("all");
+      const projectId = project._id.toString();
+      const student = await createDummyUser("user");
+      await Team.updateOne({ _id: team._id }, { members: [student._id] });
+      await submitJudgeEvaluation({
+        token,
+        teamId: team._id.toString(),
+        entries: [
+          { category: "ui", score: 9, comment: "Nice" },
+          { category: "code-quality", score: 8, comment: "" },
+          { category: "qa", score: 7, comment: "" },
+        ],
+        overallComment: "",
+      });
+
+      const teacher = await createDummyUser("teacher");
+      const names = async () => {
+        loginAs(teacher);
+        const [judge] = await listJudgeInvitations(projectId);
+        const reports = await getEvaluationReports(projectId);
+        return {
+          list: `${judge.displayName}, ${judge.displayTitle}`,
+          invitedAs: judge.name,
+          report: reports?.teamEvals[0].entries[0].evaluatorName,
+        };
+      };
+
+      // Choices sent without consent are stored but not used.
+      await setJudgeShowcaseConsent({
+        token,
+        allow: false,
+        displayName: "  Dr. Jane Q. Judge ",
+        displayTitle: "Lead Designer at Acme",
+      });
+      expect(await names()).toEqual({
+        list: "Jane Judge, industry judge",
+        invitedAs: "Jane Judge",
+        report: "Jane Judge",
+      });
+
+      // Opting in without sending them again keeps what was stored.
+      expect((await setJudgeShowcaseConsent({ token, allow: true })).success).toBe(true);
+      expect(await names()).toEqual({
+        list: "Dr. Jane Q. Judge, Lead Designer at Acme",
+        invitedAs: "Jane Judge",
+        report: "Dr. Jane Q. Judge",
+      });
+      expect((await getJudgeView(token))?.judge).toMatchObject({
+        name: "Jane Judge",
+        displayName: "Dr. Jane Q. Judge",
+        displayTitle: "Lead Designer at Acme",
+      });
+
+      // Emptying a field goes back to its default.
+      await setJudgeShowcaseConsent({ token, allow: true, displayName: "", displayTitle: "" });
+      expect((await names()).list).toBe("Jane Judge, industry judge");
+
+      const tooLong = await setJudgeShowcaseConsent({
+        token,
+        allow: true,
+        displayTitle: "x".repeat(121),
+      });
+      expect(tooLong.success).toBe(false);
     });
 
     it("refuses to delete an invitation once the judge has graded", async () => {

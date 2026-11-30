@@ -122,7 +122,7 @@ Attribution carries only as much identity as the writer agreed to:
 | Writer | Published as |
 |---|---|
 | Teacher | `Anna Signý, teacher` |
-| Judge who opted in | `Guðmundur Ólafsson, industry judge` |
+| Judge who opted in | `Guðmundur Ólafsson, industry judge`, or the name and title they chose: `Guðmundur Ólafsson, Lead Developer at …` |
 | Judge who did not | `An industry judge` |
 | Student | `Another student` |
 
@@ -133,6 +133,16 @@ them and nobody else — the same principle as the students' showcase name
 consent — and it says plainly why it is being asked: a named professional makes
 the showcase more trustworthy to the people who read it. It defaults to off, is
 reversible at any time, and teachers can see who agreed from the judges panel.
+
+A judge who opts in can also choose the **name and title** they go by. Both
+start from what we already have (the name the teacher invited them under, and
+"industry judge") and a custom title replaces "industry judge" rather than
+adding to it. The choice then applies everywhere the judge is named: published
+quotes, the team's own feedback view, the teacher's evaluation reports and the
+judges panel (which keeps "invited as …" beside it). Without the opt-in, or
+after it is withdrawn, every one of those places goes back to the invitation
+name. Always read a judge's name through `judgeDisplay()` in
+`app/constants/groupWork.ts`; never from `name` directly.
 
 ## Where this lives
 

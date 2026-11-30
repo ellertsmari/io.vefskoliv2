@@ -13,6 +13,7 @@ import {
 } from "types/groupTypes";
 import {
   clampGrade,
+  judgeDisplay,
   peerGradeFactor,
   projectGradeFromScores,
   round1,
@@ -45,7 +46,7 @@ export async function getEvaluationReports(
         .lean(),
       TeamEvaluation.find({ project: projectId })
         .populate("evaluator", "name role")
-        .populate("judge", "name focus")
+        .populate("judge", "name focus displayName displayTitle showcaseNameConsent")
         .lean(),
       PeerEvaluationResult.find({ project: projectId })
         .populate("confirmedBy", "name")
@@ -196,7 +197,9 @@ export async function getEvaluationReports(
         score: evaluation.score ?? null,
         comment: evaluation.comment || "",
         evaluatorName:
-          evaluation.evaluator?.name || evaluation.judge?.name || "Unknown",
+          evaluation.evaluator?.name ||
+          judgeDisplay(evaluation.judge).name ||
+          "Unknown",
         evaluatorIsTeacher: evaluation.evaluator?.role === "teacher",
         evaluatorIsJudge: !!evaluation.judge,
       });

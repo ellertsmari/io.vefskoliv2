@@ -1,6 +1,15 @@
 "use client";
 
-import { CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  CSSProperties,
+  ReactNode,
+  RefObject,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import styled, { css, keyframes } from "styled-components";
 import { Icon } from "@iconify/react";
@@ -21,6 +30,10 @@ import { BriefView } from "./BriefView";
  * Opening adds a #read-brief history entry, so the phone's back button
  * closes the brief instead of leaving the project, and the address can be
  * shared to land straight in it.
+ *
+ * `renderTrigger` swaps the teaser card for the caller's own button — the
+ * judge page keeps its compact header — while what opens stays this one
+ * brief, so nobody reads a different version of it.
  */
 
 const HASH = "#read-brief";
@@ -57,9 +70,15 @@ type Phase = "closed" | "intro" | "open";
 export const BriefLaunch = ({
   project,
   publicUrl,
+  renderTrigger,
 }: {
   project: BriefProject;
   publicUrl?: string | null;
+  /** Draw this instead of the teaser. Put `ref` on the button that opens. */
+  renderTrigger?: (
+    open: () => void,
+    ref: RefObject<HTMLButtonElement | null>
+  ) => ReactNode;
 }) => {
   const theme = project.brief.theme;
   const [phase, setPhase] = useState<Phase>("closed");
@@ -151,6 +170,9 @@ export const BriefLaunch = ({
         <link key={href} rel="stylesheet" href={href} precedence="default" />
       ))}
 
+      {renderTrigger ? (
+        renderTrigger(open, launchRef)
+      ) : (
       <Teaser style={vars}>
         <Glow aria-hidden />
         <TeaserInner>
@@ -180,6 +202,7 @@ export const BriefLaunch = ({
           </CallToAction>
         </TeaserInner>
       </Teaser>
+      )}
 
       {mounted &&
         phase !== "closed" &&

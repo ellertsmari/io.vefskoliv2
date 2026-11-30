@@ -499,6 +499,24 @@ describe("public showcase", () => {
       expect(named?.team.quotes[0].attribution).toBe(
         "Judge Judy, industry judge"
       );
+
+      // The name and title are the judge's own to choose…
+      await JudgeInvitation.updateOne(
+        { _id: judge._id },
+        { displayName: "Judith Sheindlin", displayTitle: "Lead Designer at Acme" }
+      );
+      const chosen = await getShowcaseTeam(team._id.toString());
+      expect(chosen?.team.quotes[0].attribution).toBe(
+        "Judith Sheindlin, Lead Designer at Acme"
+      );
+
+      // …and neither survives the consent being taken back.
+      await JudgeInvitation.updateOne(
+        { _id: judge._id },
+        { showcaseNameConsent: false }
+      );
+      const withdrawn = await getShowcaseTeam(team._id.toString());
+      expect(withdrawn?.team.quotes[0].attribution).toBe("An industry judge");
     });
 
     it("drops a quote whose comment is gone, without touching the team's list", async () => {

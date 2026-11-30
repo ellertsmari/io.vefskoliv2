@@ -36,6 +36,11 @@ const judgeInvitationSchema = new Schema({
     required: true,
     default: false,
   },
+  // The name and title the judge chose to go by once they opted in, e.g.
+  // "Lead Designer at …". Empty means the invitation name and "industry
+  // judge" — always read through judgeDisplay() in constants/groupWork.
+  displayName: { type: Schema.Types.String, required: false },
+  displayTitle: { type: Schema.Types.String, required: false },
   createdBy: { type: Schema.Types.ObjectId, required: true, ref: "User" },
   createdAt: { type: Schema.Types.Date, required: true, default: Date.now },
 });
