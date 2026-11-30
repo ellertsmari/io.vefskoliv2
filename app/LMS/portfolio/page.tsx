@@ -42,7 +42,7 @@ export default function PortfolioBuilderPage() {
           updateProject={updateProject}
           removeProject={removeProject}
         />
-        <Preview draft={draft} />
+        {isLoaded && !error ? <Preview draft={draft} /> : <p role="status">{error || "Loading preview..."}</p>}
       </div>
     </main>
   );

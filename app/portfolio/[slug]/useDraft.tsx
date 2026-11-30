@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import type { LocalDraft, PortfolioTheme } from "types/portfolioTypes";
-import { mockLocalDraft } from "utils/portfolio/mockPortfolio";
+import { mockLocalDraft } from "__tests__/__mocks__/mockPortfolio";
 
 type DraftContextValue = {
   draft: LocalDraft;

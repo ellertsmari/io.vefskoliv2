@@ -1,3 +1,4 @@
+import { mockLocalDraft } from "../__mocks__/mockPortfolio";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import PortfolioBuilderPage from "../../app/LMS/portfolio/page";
@@ -110,20 +111,18 @@ describe("Portfolio Builder shell", () => {
   });
 
   test("renders the real PortfolioView and switches device widths", async () => {
+    localStorage.setItem("portfolio-draft:test-student", JSON.stringify({ ...mockLocalDraft, basedOn: null, content: { ...mockLocalDraft.content, theme: "minimal", projects: [{ ...mockLocalDraft.content.projects[0], title: "My saved project" }] } }));
     const { container } = render(<PortfolioBuilderPage />);
     await screen.findByText("Not published yet");
 
-    expect(
-      screen.getByText("Profile and contact information still use sample data")
-    ).toBeInTheDocument();
+    expect(screen.getByText("My saved project")).toBeInTheDocument();
+    expect(screen.queryByText("Sample data until your draft is connected")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Projects" }));
     fireEvent.click(screen.getByRole("button", { name: /Add Project/i }));
 
-    fireEvent.change(
-      screen.getByRole("textbox", { name: "Project title" }),
-      { target: { value: "My Test Project" } }
-    );
+    const titles = screen.getAllByRole("textbox", { name: "Project title" });
+    fireEvent.change(titles[titles.length - 1], { target: { value: "My Test Project" } });
 
     expect(await screen.findByText("My Test Project")).toBeInTheDocument();
 
