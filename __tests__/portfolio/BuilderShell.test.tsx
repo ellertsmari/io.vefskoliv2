@@ -1,5 +1,6 @@
+import { upload } from "@vercel/blob/client";
 import { mockLocalDraft } from "../__mocks__/mockPortfolio";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import PortfolioBuilderPage from "../../app/LMS/portfolio/page";
 import ProjectsStep from "../../app/LMS/portfolio/steps/ProjectsStep";
@@ -20,6 +21,8 @@ jest.mock("serverActions/portfolio/getPortfolioAvatar", () => ({
   getPortfolioAvatar: jest.fn().mockResolvedValue(null),
 }));
 
+jest.mock("@vercel/blob/client", () => ({ upload: jest.fn() }));
+
 describe("Portfolio Builder shell", () => {
   test("updates the live preview and retains profile edits across steps", async () => {
     localStorage.clear();
@@ -30,6 +33,31 @@ describe("Portfolio Builder shell", () => {
     fireEvent.click(screen.getByRole("button", { name: "Projects" }));
     fireEvent.click(screen.getByRole("button", { name: "Profile" }));
     expect(screen.getByLabelText("Role / headline")).toHaveValue("My live headline");
+  });
+
+  test("saves uploaded CV in the draft and restores it after reopening", async () => {
+    const url = "https://blob.example/student-cv.pdf";
+    (upload as jest.Mock).mockResolvedValue({ url });
+    const first = render(<PortfolioBuilderPage />);
+    await screen.findByText("Not published yet");
+    fireEvent.click(screen.getByRole("button", { name: "Contact" }));
+    fireEvent.change(screen.getByLabelText("Upload CV"), {
+      target: { files: [new File(["pdf"], "cv.pdf", { type: "application/pdf" })] },
+    });
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem("portfolio-draft:test-student") || "{}");
+      expect(saved.content?.contact.cvUrl).toBe(url);
+    });
+    first.unmount();
+    render(<PortfolioBuilderPage />);
+    await screen.findByText("Not published yet");
+    fireEvent.click(screen.getByRole("button", { name: "Contact" }));
+    expect(await screen.findByRole("link", { name: "View uploaded CV" })).toHaveAttribute("href", url);
+    fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem("portfolio-draft:test-student") || "{}");
+      expect(saved.content?.contact.cvUrl).toBe("");
+    });
   });
 
   beforeEach(() => {

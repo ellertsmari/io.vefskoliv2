@@ -8,10 +8,13 @@ import type {
   LocalDraft,
   PortfolioTheme,
   PortfolioProject,
+  PortfolioContent,
 } from "types/portfolioTypes";
 
 type SidePanelProps = ProfileProps & {
   activeStep: PortfolioStepId;
+  updateContact: (changes: Partial<PortfolioContent["contact"]>) => void;
+  contactReady: boolean;
   draft: LocalDraft;
   setTheme: (theme: PortfolioTheme) => void;
   addProject: () => void;
@@ -27,6 +30,8 @@ export default function SidePanel({
   addProject,
   updateProject,
   removeProject,
+  updateContact,
+  contactReady,
   ...profileProps
 }: SidePanelProps) {
   const stepNumber = PORTFOLIO_STEPS.findIndex((step) => step.id === activeStep) + 1;
@@ -56,7 +61,7 @@ export default function SidePanel({
     title = "Pick a look";
     description = "Your content stays the same — only the style changes. You can switch any time.";
   } else {
-    stepContent = <ContactStep />;
+    stepContent = <ContactStep contact={draft.content.contact} updateContact={updateContact} ready={contactReady} />;
     title = "Help them reach you";
     description = "Your CV and links appear in the footer of every page.";
   }

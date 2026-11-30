@@ -20,6 +20,7 @@ export default function PortfolioBuilderPage() {
     addProject,
     updateProject,
     removeProject,
+    updateContact,
   } = useDraft();
 
   const publicationStatus = !isLoaded
@@ -36,7 +37,7 @@ export default function PortfolioBuilderPage() {
 
       <div className={styles.workspace}>
         <StepRail activeStep={activeStep} onStepChange={setActiveStep} />
-         {isLoaded && !error && (
+        {isLoaded && !error && (
           <SidePanel
             activeStep={activeStep}
             draft={draft}
@@ -48,6 +49,8 @@ export default function PortfolioBuilderPage() {
             addProject={addProject}
             updateProject={updateProject}
             removeProject={removeProject}
+            updateContact={updateContact}
+            contactReady={isLoaded && !error}
           />
         )}
         {isLoaded && !error ? <Preview draft={draft} /> : <p role="status">{error || "Loading preview..."}</p>}
