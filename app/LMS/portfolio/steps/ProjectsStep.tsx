@@ -7,10 +7,7 @@ import type { PortfolioProject } from "types/portfolioTypes";
 type ProjectsStepProps = {
   projects: PortfolioProject[];
   addProject: () => void;
-  updateProject: (
-    id: string,
-    changes: Partial<PortfolioProject>
-  ) => void;
+  updateProject: (id: string, changes: Partial<PortfolioProject>) => void;
   removeProject: (id: string) => void;
 };
 
@@ -45,8 +42,9 @@ export default function ProjectsStep({
       )}
 
       <p className={styles.draftNote}>
-      Your projects are saved automatically in this browser.
-      They are not public until you publish your portfolio.      </p>
+        Your projects are saved automatically in this browser. They are not
+        public until you publish your portfolio.
+      </p>
     </form>
   );
 }
@@ -94,105 +92,107 @@ function ProjectCard({
   };
 
   return (
-          <div className={styles.projectCard}>
-            <div className={styles.projectHeader}>
-              <span className={styles.projectNumber}>{String(index + 1).padStart(2, "0")}</span>
-              <button
-                type="button"
-                onClick={() => removeProject(project.id)}
-                className={styles.deleteButton}
-                aria-label={`Remove ${project.title || "project"}`}
-              >
-                Remove project
-              </button>
-            </div>
+    <div className={styles.projectCard}>
+      <div className={styles.projectHeader}>
+        <span className={styles.projectNumber}>
+          {String(index + 1).padStart(2, "0")}
+        </span>
+        <button
+          type="button"
+          onClick={() => removeProject(project.id)}
+          className={styles.deleteButton}
+          aria-label={`Remove ${project.title || "project"}`}
+        >
+          Remove project
+        </button>
+      </div>
 
-            <ImageUploadField
-              id={`project-image-${project.id}`}
-              prefix={`portfolio-project-${index}`}
-              label="Project image"
-              description="JPG or PNG · wide images work best"
-              value={project.imageUrl || ""}
-              onChange={(url) => updateProject(project.id, "imageUrl", url|| null)}
-            />
+      <ImageUploadField
+        id={`project-image-${project.id}`}
+        prefix={`portfolio-project-${index}`}
+        label="Project image"
+        description="JPG or PNG · wide images work best"
+        value={project.imageUrl || ""}
+        onChange={(url) => updateProject(project.id, "imageUrl", url || null)}
+      />
 
-            <label className={styles.field}>
-              <span>Project title</span>
-              <input
-                value={project.title}
-                onChange={(e) => updateProject(project.id, "title", e.target.value)}
-                placeholder="Name of your project"
-              />
-            </label>
+      <label className={styles.field}>
+        <span>Project title</span>
+        <input
+          value={project.title}
+          onChange={(e) => updateProject(project.id, "title", e.target.value)}
+          placeholder="Name of your project"
+        />
+      </label>
 
-            <label className={styles.field}>
-              <span>Description</span>
-              <textarea
-                rows={3}
-                value={project.description}
-                onChange={(e) => updateProject(project.id, "description", e.target.value)}
-                placeholder="What did you build? What was your role?"
-              />
-            </label>
+      <label className={styles.field}>
+        <span>Description</span>
+        <textarea
+          rows={3}
+          value={project.description}
+          onChange={(e) => updateProject(project.id, "description", e.target.value)}
+          placeholder="What did you build? What was your role?"
+        />
+      </label>
 
-            <div className={styles.field}>
-              <span>Technologies</span>
-              <div className={styles.technologies}>
-                {project.technologies.map((tech) => (
-                  <button
-                    type="button"
-                    key={tech}
-                    onClick={() => removeTechnology(tech)}
-                    className={styles.techTag}
-                    aria-label={`Remove ${tech}`}
-                  >
-                    {tech} ×
-                  </button>
-                ))}
-              </div>
-              <div className={styles.techInput}>
-                <input
-                  aria-label="New technology"
-                  value={newTechnology}
-                  onChange={(e) => setNewTechnology(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      addTechnology();
-                    }
-                  }}
-                  placeholder="React, TypeScript, etc."
-                />
-                <button
-                  type="button"
-                  onClick={addTechnology}
-                  className={styles.addButton}
-                >
-                  + Add
-                </button>
-              </div>
-            </div>
+      <div className={styles.field}>
+        <span>Technologies</span>
+        <div className={styles.technologies}>
+          {project.technologies.map((tech) => (
+            <button
+              type="button"
+              key={tech}
+              onClick={() => removeTechnology(tech)}
+              className={styles.techTag}
+              aria-label={`Remove ${tech}`}
+            >
+              {tech} ×
+            </button>
+          ))}
+        </div>
+        <div className={styles.techInput}>
+          <input
+            aria-label="New technology"
+            value={newTechnology}
+            onChange={(e) => setNewTechnology(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addTechnology();
+              }
+            }}
+            placeholder="React, TypeScript, etc."
+          />
+          <button
+            type="button"
+            onClick={addTechnology}
+            className={styles.addButton}
+          >
+            + Add
+          </button>
+        </div>
+      </div>
 
-            <div className={styles.twoColumns}>
-              <label className={styles.field}>
-                <span>Live link (optional)</span>
-                <input
-                  type="url"
-                  value={project.liveUrl}
-                  onChange={(e) => updateProject(project.id, "liveUrl", e.target.value)}
-                  placeholder="https://project.com"
-                />
-              </label>
-              <label className={styles.field}>
-                <span>GitHub link (optional)</span>
-                <input
-                  type="url"
-                  value={project.githubUrl}
-                  onChange={(e) => updateProject(project.id, "githubUrl", e.target.value)}
-                  placeholder="https://github.com/user/repo"
-                />
-              </label>
-            </div>
-          </div>
-      );
-    }
+      <div className={styles.twoColumns}>
+        <label className={styles.field}>
+          <span>Live link (optional)</span>
+          <input
+            type="url"
+            value={project.liveUrl ?? ""}
+            onChange={(e) => updateProject(project.id, "liveUrl", e.target.value)}
+            placeholder="https://project.com"
+          />
+        </label>
+        <label className={styles.field}>
+          <span>GitHub link (optional)</span>
+          <input
+            type="url"
+            value={project.githubUrl ?? ""}
+            onChange={(e) => updateProject(project.id, "githubUrl", e.target.value)}
+            placeholder="https://github.com/user/repo"
+          />
+        </label>
+      </div>
+    </div>
+  );
+}
