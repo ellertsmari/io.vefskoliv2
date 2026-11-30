@@ -1,5 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import PortfolioBuilderPage from "../../app/LMS/portfolio/page";
+import ProjectsStep from "../../app/LMS/portfolio/steps/ProjectsStep";
+import type { PortfolioProject } from "../../types/portfolioTypes";
 
 jest.mock("serverActions/portfolio/getMyPortfolio", () => ({
   getMyPortfolio: jest.fn().mockResolvedValue({
@@ -21,6 +24,49 @@ describe("Portfolio Builder shell", () => {
       configurable: true,
       value: jest.fn(() => "test-project-id"),
     });
+  });
+
+    test("each project keeps its own technology input when another project is removed", () => {
+      function TestProjects() {
+        const [projects, setProjects] = useState<PortfolioProject[]>([
+          { id: "first", title: "First", description: "", imageUrl: null, technologies: [] },
+          { id: "second", title: "Second", description: "", imageUrl: null, technologies: [] },
+        ]);
+
+        return (
+          <ProjectsStep
+            projects={projects}
+            addProject={() => {}}
+            updateProject={(id, changes) =>
+              setProjects((current) =>
+                current.map((project) =>
+                  project.id === id ? { ...project, ...changes } : project
+                )
+              )
+            }
+            removeProject={(id) =>
+              setProjects((current) => current.filter((project) => project.id !== id))
+            }
+          />
+        );
+      }
+
+      render(<TestProjects />);
+      const [first, second] = screen.getAllByRole("textbox", { name: "New technology" });
+      fireEvent.change(first, { target: { value: "React" } });
+      fireEvent.change(second, { target: { value: "TypeScript" } });
+      expect(first).toHaveValue("React");
+      expect(second).toHaveValue("TypeScript");
+
+      fireEvent.keyDown(first, { key: "Enter" });
+      expect(screen.getByRole("button", { name: "Remove React" })).toBeInTheDocument();
+      expect(first).toHaveValue("");
+      expect(second).toHaveValue("TypeScript");
+
+      fireEvent.click(screen.getByRole("button", { name: "Remove First" }));
+      expect(screen.getByRole("textbox", { name: "New technology" })).toHaveValue("TypeScript");
+      fireEvent.keyDown(screen.getByRole("textbox", { name: "New technology" }), { key: "Enter" });
+     expect(screen.getByRole("button", { name: "Remove TypeScript" })).toBeInTheDocument();
   });
 
   test("shows four steps and starts on Profile", async () => {

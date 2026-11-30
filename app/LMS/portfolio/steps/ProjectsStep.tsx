@@ -20,10 +20,52 @@ export default function ProjectsStep({
   updateProject: updateDraftProject,
   removeProject,
 }: ProjectsStepProps) {
+  return (
+    <form className={styles.form} onSubmit={(e) => e.preventDefault()}>
+      <div className={styles.projectsList}>
+        {projects.map((project, index) => (
+          <ProjectCard
+            key={project.id}
+            project={project}
+            index={index}
+            updateProject={updateDraftProject}
+            removeProject={removeProject}
+          />
+        ))}
+      </div>
+
+      {projects.length < 6 && (
+        <button type="button" onClick={addProject} className={styles.addProjectButton}>
+          + Add Project
+        </button>
+      )}
+
+      {projects.length === 6 && (
+        <p className={styles.maxProjects}>Maximum 6 projects reached</p>
+      )}
+
+      <p className={styles.draftNote}>
+      Your projects are saved automatically in this browser.
+      They are not public until you publish your portfolio.      </p>
+    </form>
+  );
+}
+
+type ProjectCardProps = {
+  project: PortfolioProject;
+  index: number;
+  updateProject: ProjectsStepProps["updateProject"];
+  removeProject: ProjectsStepProps["removeProject"];
+};
+
+function ProjectCard({
+  project,
+  index,
+  updateProject: updateDraftProject,
+  removeProject,
+}: ProjectCardProps) {
   const [newTechnology, setNewTechnology] = useState("");
 
-  // Converts the existing form's field updates
-  // into the format expected by useDraft().
   const updateProject = <K extends keyof PortfolioProject,>(
     id: string,
     field: K,
@@ -32,39 +74,27 @@ export default function ProjectsStep({
     updateDraftProject(id, { [field]: value } as Partial<PortfolioProject>);
   };
 
-  const addTechnology = (projectId: string) => {
+  const addTechnology = () => {
     const tech = newTechnology.trim();
     if (
       tech &&
-      projects
-        .find((p) => p.id === projectId)
-        ?.technologies.some((t) => t.toLowerCase() === tech.toLowerCase()) === false
+      !project.technologies.some((t) => t.toLowerCase() === tech.toLowerCase())
     ) {
-      updateProject(
-        projectId,
-        "technologies",
-        [...(projects.find((p) => p.id === projectId)?.technologies || []), tech]
-      );
+      updateProject(project.id, "technologies", [...project.technologies, tech]);
       setNewTechnology("");
     }
   };
 
-  const removeTechnology = (projectId: string, tech: string) => {
-    const project = projects.find((p) => p.id === projectId);
-    if (project) {
-      updateProject(
-        projectId,
-        "technologies",
-        project.technologies.filter((t) => t !== tech)
-      );
-    }
+  const removeTechnology = (tech: string) => {
+    updateProject(
+      project.id,
+      "technologies",
+      project.technologies.filter((t) => t !== tech)
+    );
   };
 
   return (
-    <form className={styles.form} onSubmit={(e) => e.preventDefault()}>
-      <div className={styles.projectsList}>
-        {projects.map((project, index) => (
-          <div key={project.id} className={styles.projectCard}>
+          <div className={styles.projectCard}>
             <div className={styles.projectHeader}>
               <span className={styles.projectNumber}>{String(index + 1).padStart(2, "0")}</span>
               <button
@@ -83,7 +113,7 @@ export default function ProjectsStep({
               label="Project image"
               description="JPG or PNG · wide images work best"
               value={project.imageUrl || ""}
-              onChange={(url) => updateProject(project.id, "imageUrl", url)}
+              onChange={(url) => updateProject(project.id, "imageUrl", url|| null)}
             />
 
             <label className={styles.field}>
@@ -112,7 +142,7 @@ export default function ProjectsStep({
                   <button
                     type="button"
                     key={tech}
-                    onClick={() => removeTechnology(project.id, tech)}
+                    onClick={() => removeTechnology(tech)}
                     className={styles.techTag}
                     aria-label={`Remove ${tech}`}
                   >
@@ -128,14 +158,14 @@ export default function ProjectsStep({
                   onKeyDown={(e) => {
                     if (e.key === "Enter") {
                       e.preventDefault();
-                      addTechnology(project.id);
+                      addTechnology();
                     }
                   }}
                   placeholder="React, TypeScript, etc."
                 />
                 <button
                   type="button"
-                  onClick={() => addTechnology(project.id)}
+                  onClick={addTechnology}
                   className={styles.addButton}
                 >
                   + Add
@@ -164,22 +194,5 @@ export default function ProjectsStep({
               </label>
             </div>
           </div>
-        ))}
-      </div>
-
-      {projects.length < 6 && (
-        <button type="button" onClick={addProject} className={styles.addProjectButton}>
-          + Add Project
-        </button>
-      )}
-
-      {projects.length === 6 && (
-        <p className={styles.maxProjects}>Maximum 6 projects reached</p>
-      )}
-
-      <p className={styles.draftNote}>
-      Your projects are saved automatically in this browser.
-      They are not public until you publish your portfolio.      </p>
-    </form>
-  );
-}
+      );
+    }
