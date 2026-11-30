@@ -1,6 +1,6 @@
 import styles from "./SidePanel.module.css";
 import { PORTFOLIO_STEPS, type PortfolioStepId } from "./steps";
-import ProfileStep from "../steps/ProfileStep";
+import ProfileStep, { type ProfileProps } from "../steps/ProfileStep";
 import ProjectsStep from "../steps/ProjectsStep";
 import ThemeStep from "../steps/ThemeStep";
 import ContactStep from "../steps/ContactStep";
@@ -10,7 +10,7 @@ import type {
   PortfolioProject,
 } from "types/portfolioTypes";
 
-type SidePanelProps = {
+type SidePanelProps = ProfileProps & {
   activeStep: PortfolioStepId;
   draft: LocalDraft;
   setTheme: (theme: PortfolioTheme) => void;
@@ -27,6 +27,7 @@ export default function SidePanel({
   addProject,
   updateProject,
   removeProject,
+  ...profileProps
 }: SidePanelProps) {
   const stepNumber = PORTFOLIO_STEPS.findIndex((step) => step.id === activeStep) + 1;
   const stepName = PORTFOLIO_STEPS[stepNumber - 1].label;
@@ -36,7 +37,7 @@ export default function SidePanel({
   let description;
 
   if (activeStep === "profile") {
-    stepContent = <ProfileStep />;
+    stepContent = <ProfileStep {...profileProps} />;
     title = "Tell your story";
     description = "This is shown on your About page. Keep it short — visitors skim.";
   } else if (activeStep === "projects") {
