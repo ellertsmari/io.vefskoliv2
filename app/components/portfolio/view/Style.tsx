@@ -1,5 +1,6 @@
 "use client";
 import styled, { css } from "styled-components";
+import { HiOutlineArrowLongRight } from "react-icons/hi2";
 import { GalleryItemContainer, GalleryItemImage } from "app/components/gallery/styles";
 
 /* Shared look of the public portfolio page. Colours come from the
@@ -173,13 +174,9 @@ export const CvLink = styled.a`
     outline-offset: 2px;
   }
 
+  /* On phones the CV is only in the footer, as an accent button. */
   ${CONTAINER} (max-width: ${BREAKPOINT}) {
-    min-width: 0;
-    min-height: 29px; /* smaller text: a lower button keeps it as close to the line as the tabs' text */
-    width: calc(100% / 3); /* same width as the contact tab above it */
-    padding: 0 8px;
-    font-size: var(--text-xs);
-    white-space: nowrap; /* "download CV" stays on one line */
+    display: none;
   }
 `;
 
@@ -188,6 +185,10 @@ export const CvLink = styled.a`
 export const Main = styled.main`
   flex: 1;
   padding: 64px 0 96px;
+
+  ${CONTAINER} (max-width: ${BREAKPOINT}) {
+    padding-bottom: 48px; /* 96px is half a phone screen of empty space */
+  }
 `;
 
 /* ---------- Hero ---------- */
@@ -221,6 +222,10 @@ export const HeroPhoto = styled.div`
 
   ${CONTAINER} (min-width: ${BREAKPOINT}) {
     margin-top: 0;
+  }
+
+  ${CONTAINER} (max-width: ${BREAKPOINT}) {
+    width: 60%; /* at full width the photo would fill the whole phone screen */
   }
 
   img {
@@ -300,12 +305,20 @@ export const Availability = styled.p`
   align-items: center;
   gap: 8px;
   margin: 16px 0 0;
-  padding: 4px 12px;
+  padding: 4px 10px; /* 10px, not 12px: the badge fits one line in the 375px preview */
   border-radius: var(--radius-pill);
   background: var(--portfolio-badge);
   color: var(--portfolio-badge-text);
   font-family: var(--portfolio-mono), monospace;
   font-size: var(--text-xs);
+`;
+
+/* A long, thin arrow that matches the mono text. The → character isn't in
+   our Roboto Mono subset, so the browser took one from another font. */
+export const AvailabilityArrow = styled(HiOutlineArrowLongRight)`
+  width: 16px;
+  height: 16px;
+  vertical-align: -4px;
 `;
 
 export const AvailabilityDot = styled.span`
@@ -382,7 +395,7 @@ export const ProjectImage = styled(GalleryItemImage)`
 /* Shown when a project has no image: neutral, like the photo frame in Figma,
    so it doesn't clash with the student's accent colour. */
 export const ProjectPlaceholder = styled(ProjectImage)`
-  background: var(--portfolio-placeholder);
+  background: var(--portfolio-project-placeholder);
   color: var(--primary-black-60);
   font-family: var(--portfolio-mono), monospace;
   font-size: var(--text-xs);
@@ -589,7 +602,7 @@ export const FooterLinks = styled.div`
   /* The white fill follows the pointer: while any link is hovered,
      the others (including E-MAIL) go back to the outline style. */
   @media (hover: hover) {
-    &:hover > a:not(:hover) {
+    &:hover > a:not(:hover):not([data-accent]) {
       background: transparent;
       color: var(--portfolio-footer-text);
     }
@@ -600,6 +613,12 @@ export const FooterLinks = styled.div`
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
   }
+`;
+
+const accentFill = css`
+  border-color: var(--portfolio-accent);
+  background: var(--portfolio-accent);
+  color: var(--primary-black-100);
 `;
 
 export const FooterLink = styled.a<{ $primary?: boolean }>`
@@ -632,6 +651,13 @@ export const FooterLink = styled.a<{ $primary?: boolean }>`
     }
   }
 
+  /* The CV fills with the student's accent colour on hover… */
+  @media (hover: hover) {
+    &[data-accent]:hover {
+      ${accentFill}
+    }
+  }
+
   &:focus-visible {
     outline: 2px solid var(--theme-module3-60);
     outline-offset: 2px;
@@ -639,6 +665,11 @@ export const FooterLink = styled.a<{ $primary?: boolean }>`
 
   ${CONTAINER} (max-width: ${BREAKPOINT}) {
     min-width: 0;
+
+    /* …and always on phones, where the header's download CV is hidden. */
+    &[data-accent] {
+      ${accentFill}
+    }
   }
 `;
 

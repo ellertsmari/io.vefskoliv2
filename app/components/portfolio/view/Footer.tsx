@@ -39,7 +39,7 @@ export const Footer = ({ portfolio }: Props) => {
             </FooterLink>
           )}
           {cvUrl && (
-            <FooterLink href={cvUrl} target="_blank" rel="noopener noreferrer">
+            <FooterLink href={cvUrl} target="_blank" rel="noopener noreferrer" data-accent>
               CV
             </FooterLink>
           )}

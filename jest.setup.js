@@ -20,5 +20,15 @@ for (const name of ["ReadableStream", "WritableStream", "TransformStream"]) {
   }
 }
 
+// jsdom can't parse CSS container queries (@container, used by the portfolio
+// page) and logs every stylesheet that has one. Tests don't check layout, so
+// only those messages are hidden; every other console.error still shows.
+const consoleError = console.error;
+console.error = (...args) => {
+  const [first] = args;
+  if (first?.type === "css parsing" && String(first.detail).includes("@container")) return;
+  consoleError(...args);
+};
+
 require("dotenv").config({ path: ".env.local" });
 import "@testing-library/jest-dom";

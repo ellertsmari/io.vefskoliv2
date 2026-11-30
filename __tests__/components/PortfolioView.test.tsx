@@ -178,7 +178,7 @@ describe("PortfolioView", () => {
   it("shows when the student is open to an internship", () => {
     render(<PortfolioView portfolio={mockPublicPortfolio} />);
 
-    expect(screen.getByText("Open for work/internship → January 2027")).toBeInTheDocument();
+    expect(screen.getByText("Open for work/internship January 2027")).toBeInTheDocument();
   });
 
   it("hides the availability badge when the student is not looking", () => {
@@ -212,7 +212,7 @@ describe("PortfolioView", () => {
     const { container } = render(<PortfolioView portfolio={portfolio} />);
     const page = container.firstElementChild as HTMLElement;
 
-    expect(page.style.getPropertyValue("--portfolio-bg")).toBe("#000000");
+    expect(page.style.getPropertyValue("--portfolio-bg")).toBe("#19181B");
     expect(page.style.getPropertyValue("--portfolio-accent")).toBe("#3b82f6");
   });
 

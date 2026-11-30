@@ -8,7 +8,7 @@ const vars = (style: ReturnType<typeof themeVariables>) =>
 describe("themeVariables", () => {
   it("gives each theme its own colours", () => {
     expect(vars(themeVariables("minimal"))["--portfolio-bg"]).toBe("#ffffff");
-    expect(vars(themeVariables("studio"))["--portfolio-bg"]).toBe("#000000");
+    expect(vars(themeVariables("studio"))["--portfolio-bg"]).toBe("#19181B");
   });
 
   it("uses the student's accent colour", () => {
