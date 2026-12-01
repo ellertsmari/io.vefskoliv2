@@ -64,8 +64,13 @@ export const Header = ({
         </HeaderRow>
         <MetaRow>
           <Location>{profile.location}</Location>
-          {cvUrl && (
+          {/* Always shown: the tab is part of the header design. */}
+          {cvUrl ? (
             <CvLink href={cvUrl} target="_blank" rel="noopener noreferrer">
+              download CV
+            </CvLink>
+          ) : (
+            <CvLink as="span" aria-disabled="true">
               download CV
             </CvLink>
           )}

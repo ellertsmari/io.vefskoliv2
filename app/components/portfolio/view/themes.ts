@@ -11,8 +11,10 @@ type ThemeColours = {
   /* Project cards and skill cards. */
   surface: string;
   surfaceText: string;
-  /* The empty photo and project image boxes. */
+  /* The empty photo box. */
   placeholder: string;
+  /* The empty project image box; it sits on a card, so it differs from the card colour. */
+  projectPlaceholder: string;
   activeTab: string;
   activeTabText: string;
   footer: string;
@@ -45,6 +47,7 @@ export const PORTFOLIO_THEMES: Record<PortfolioTheme, Theme> = {
       surface: "#ffffff",
       surfaceText: "#111111",
       placeholder: "#e9e9ee",
+      projectPlaceholder: "#e9e9ee",
       activeTab: "#111111",
       activeTabText: "#ffffff",
       footer: "#000000",
@@ -67,6 +70,7 @@ export const PORTFOLIO_THEMES: Record<PortfolioTheme, Theme> = {
       surface: "#ffffff",
       surfaceText: "#1e1e1e",
       placeholder: "#ffffff",
+      projectPlaceholder: "#e7e7e4",
       activeTab: "#1e1e1e",
       activeTabText: "#ffffff",
       footer: "#f2f2ef",
@@ -82,13 +86,14 @@ export const PORTFOLIO_THEMES: Record<PortfolioTheme, Theme> = {
     label: "Studio",
     description: "Dark, warm white",
     colours: {
-      background: "#000000",
+      background: "#19181B",
       text: "#fffaef",
       muted: "#a6a39c",
       line: "#bfbbb3",
       surface: "#fffaef",
       surfaceText: "#111111",
       placeholder: "#fffaef",
+      projectPlaceholder: "#ebe5d8",
       activeTab: "#fffaef",
       activeTabText: "#111111",
       footer: "#fffaef",
@@ -121,6 +126,7 @@ export const themeVariables = (
     "--portfolio-surface": colours.surface,
     "--portfolio-surface-text": colours.surfaceText,
     "--portfolio-placeholder": colours.placeholder,
+    "--portfolio-project-placeholder": colours.projectPlaceholder,
     "--portfolio-tab-active": colours.activeTab,
     "--portfolio-tab-active-text": colours.activeTabText,
     "--portfolio-footer": colours.footer,

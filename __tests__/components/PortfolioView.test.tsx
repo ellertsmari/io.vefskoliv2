@@ -3,7 +3,7 @@
  */
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { PortfolioView } from "app/components/portfolio/view/PortfolioView";
-import { mockPublicPortfolio } from "__tests__/__mocks__/mockPortfolio";
+import { mockPublicPortfolio } from "utils/portfolio/mockPortfolio";
 import type { PublicPortfolio } from "types/portfolioTypes";
 
 describe("PortfolioView", () => {
@@ -75,6 +75,12 @@ describe("PortfolioView", () => {
     render(<PortfolioView portfolio={withoutLinks} />);
 
     expect(screen.queryByRole("link", { name: "download CV" })).not.toBeInTheDocument();
+    // The buttons stay for the design, but they are not links when empty.
+    expect(screen.getByText("download CV")).toHaveAttribute("aria-disabled", "true");
+    const footer = within(screen.getByRole("contentinfo"));
+    for (const label of ["E-MAIL", "LinkedIn", "GitHub", "CV"]) {
+      expect(footer.getByText(label)).toHaveAttribute("aria-disabled", "true");
+    }
     // Project cards keep their own GitHub links; the footer has none left.
     expect(within(screen.getByRole("contentinfo")).queryAllByRole("link")).toHaveLength(0);
   });
@@ -178,7 +184,7 @@ describe("PortfolioView", () => {
   it("shows when the student is open to an internship", () => {
     render(<PortfolioView portfolio={mockPublicPortfolio} />);
 
-    expect(screen.getByText("Open for work/internship → January 2027")).toBeInTheDocument();
+    expect(screen.getByText("Open for work/internship January 2027")).toBeInTheDocument();
   });
 
   it("hides the availability badge when the student is not looking", () => {
@@ -212,7 +218,7 @@ describe("PortfolioView", () => {
     const { container } = render(<PortfolioView portfolio={portfolio} />);
     const page = container.firstElementChild as HTMLElement;
 
-    expect(page.style.getPropertyValue("--portfolio-bg")).toBe("#000000");
+    expect(page.style.getPropertyValue("--portfolio-bg")).toBe("#19181B");
     expect(page.style.getPropertyValue("--portfolio-accent")).toBe("#3b82f6");
   });
 
