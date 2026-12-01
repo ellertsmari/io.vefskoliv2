@@ -4,7 +4,7 @@ import { useDraft } from "../../app/LMS/portfolio/builder/useDraft";
 import { getMyPortfolio } from "serverActions/portfolio/getMyPortfolio";
 import { getPortfolioStudentId } from "serverActions/portfolio/getPortfolioStudentId";
 import { publishPortfolio } from "serverActions/portfolio/publish";
-import { mockPortfolioContent } from "../__mocks__/mockPortfolio";
+import { mockPortfolioContent } from "utils/portfolio/mockPortfolio";
 
 // Replace real server calls with test versions
 

@@ -1,6 +1,6 @@
 import { upload } from "@vercel/blob/client";
 import { mockLocalDraft } from "utils/portfolio/mockPortfolio";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import PortfolioBuilderPage from "../../app/LMS/portfolio/page";
 import { publishPortfolio } from "serverActions/portfolio/publish";
@@ -243,6 +243,8 @@ describe("Portfolio Builder shell", () => {
         visibility: "hidden",
       })
     );
+  });
+
   test("Show example shows the sample portfolio without changing the draft", async () => {
     render(<PortfolioBuilderPage />);
     await screen.findByText("Not published yet");

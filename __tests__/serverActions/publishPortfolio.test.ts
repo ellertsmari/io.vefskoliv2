@@ -12,7 +12,7 @@ import {
 import { auth } from "../../auth";
 import { Portfolio } from "models/portfolio";
 import { publishPortfolio } from "serverActions/portfolio/publish";
-import { mockPortfolioContent } from "../__mocks__/mockPortfolio";
+import { mockPortfolioContent } from "utils/portfolio/mockPortfolio";
 
 jest.mock("../../auth", () => ({
   auth: jest.fn(),
