@@ -6,7 +6,21 @@ import { getMyPortfolio } from "serverActions/portfolio/getMyPortfolio";
 import { useCallback, useEffect, useState } from "react";
 import { getPortfolioAvatar } from "serverActions/portfolio/getPortfolioAvatar";
 import { getPortfolioStudentId } from "serverActions/portfolio/getPortfolioStudentId";
+import { publishPortfolio } from "serverActions/portfolio/publish";
+import { failure, type ActionResult } from "utils/errors";
 const STORAGE_KEY = "portfolio-draft";
+
+function slugFromName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/þ/g, "th")
+    .replace(/æ/g, "ae")
+    .replace(/ð/g, "d")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
 
 // Starting portfolio for a new student
 function createEmptyPortfolio(): PortfolioContent {
@@ -55,8 +69,13 @@ export function useDraft() {
   const [isPublishing, setIsPublishing] = useState(false);
   // Error when loading or saving a local draft
   const [error, setError] = useState<string | null>(null);
+  const [slugOverride, setSlugOverride] = useState<string | null>(null);
+  const [publishedSlug, setPublishedSlug] = useState<string | null>(null);
+  const [visibility, setVisibility] = useState<"public" | "hidden">("public");
+  const slug = slugOverride ?? slugFromName(draft.content.profile.name);
+  const setSlug = (value: string) => setSlugOverride(value);
   
-  // Load the local draft first, or the published portfolio
+  // Load the local draft and published portfolio metadata
   useEffect(() => {
     let active = true;
 
@@ -80,6 +99,7 @@ export function useDraft() {
 
         // Check only this student's saved draft
         const saved = localStorage.getItem(key);
+        let hasLocalDraft = false;
         
         if (saved) {
         try {
@@ -107,7 +127,7 @@ export function useDraft() {
             });
 
             setHasLocalChanges(true);
-            return;
+            hasLocalDraft = true;
         } catch (error) {
             console.warn("Removing invalid local portfolio draft:", error);
             localStorage.removeItem(key);
@@ -134,6 +154,12 @@ export function useDraft() {
         }
 
         if (result.data) {
+          setSlugOverride(result.data.slug);
+          setPublishedSlug(result.data.slug);
+          setVisibility(result.data.visibility);
+
+          if (hasLocalDraft) return;
+
           const availableFrom = new Date(
             result.data.content.availability.availableFrom
           );
@@ -338,17 +364,71 @@ export function useDraft() {
     saveDraft();
   }, [draft, isLoaded, hasLocalChanges, saveDraft]);
 
-  // Temporary until Issue #38's publishing action is available
-  const publishDraft = async (): Promise<boolean> => {
+  const publishDraftResult = async (): Promise<ActionResult<{ slug: string }>> => {
     setIsPublishing(true);
+    setError(null);
 
     try {
-      setError("Publishing is not available yet. Waiting for Issue #38.");
-      return false;
+      const result = await publishPortfolio({
+        content: draft.content,
+        slug,
+        visibility,
+      });
+
+      if (!result.success) {
+        const details = Object.entries(result.errors ?? {}).flatMap(
+          ([field, messages]) =>
+            messages.map((message) => `${field}: ${message}`)
+        );
+        setError([result.message, ...details].join("\n"));
+        return result;
+      }
+
+      setSlugOverride(result.data.slug);
+      setPublishedSlug(result.data.slug);
+      setVisibility(result.data.visibility);
+      setDraft((current) => ({
+        ...current,
+        content: {
+          ...result.data.content,
+          availability: {
+            ...result.data.content.availability,
+            availableFrom: new Date(
+              result.data.content.availability.availableFrom
+            ),
+          },
+        },
+        savedAt: "",
+        basedOn: result.data.updatedAt,
+      }));
+      setHasLocalChanges(false);
+
+      if (storageKey) {
+        try {
+          localStorage.removeItem(storageKey);
+        } catch (storageError) {
+          console.error("Could not clear published portfolio draft:", storageError);
+          setError(
+            "Portfolio published, but the saved browser draft could not be cleared."
+          );
+        }
+      }
+
+      return { success: true, data: { slug: result.data.slug } };
+    } catch (publishError) {
+      console.error("Could not publish portfolio:", publishError);
+      const message =
+        publishError instanceof Error
+          ? publishError.message
+          : "Could not publish your portfolio.";
+      setError(message);
+      return failure(message);
     } finally {
       setIsPublishing(false);
     }
   };
+  const publishDraft = async (): Promise<boolean> =>
+    (await publishDraftResult()).success;
 
   return {
     draft,
@@ -365,5 +445,11 @@ export function useDraft() {
     saveDraft,
     isPublishing,
     publishDraft,
+    publishDraftResult,
+    slug,
+    setSlug,
+    publishedSlug,
+    visibility,
+    setVisibility,
   };
 }
