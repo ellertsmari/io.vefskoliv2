@@ -251,6 +251,11 @@ export default function PublishDialog({
               {actionResult.message}
             </p>
           )}
+          {actionResult?.success === true && actionResult.message && (
+            <p className={styles.copyConfirmation} role="status">
+              {actionResult.message}
+            </p>
+          )}
           {requestError && (
             <p className={styles.errors} role="alert">
               {requestError}

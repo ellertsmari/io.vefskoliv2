@@ -4,7 +4,7 @@ import { useDraft } from "../../app/LMS/portfolio/builder/useDraft";
 import { getMyPortfolio } from "serverActions/portfolio/getMyPortfolio";
 import { getPortfolioStudentId } from "serverActions/portfolio/getPortfolioStudentId";
 import { publishPortfolio } from "serverActions/portfolio/publish";
-import { mockPortfolioContent } from "utils/portfolio/mockPortfolio";
+import { mockPortfolioContent } from "../__mocks__/mockPortfolio";
 
 // Replace real server calls with test versions
 
@@ -132,6 +132,23 @@ describe("useDraft", () => {
     // The hook should remember there are local changes
     expect(result.current.hasLocalChanges).toBe(true);
   });
+
+  test("marks publishing unavailable when portfolio loading fails", async () => {
+    jest.mocked(getMyPortfolio).mockResolvedValue({
+      success: false,
+      message: "Could not load portfolio",
+    });
+
+    const { result } = renderHook(() => useDraft());
+
+    await waitFor(() => {
+      expect(result.current.isLoaded).toBe(true);
+    });
+
+    expect(result.current.loadError).toBe(true);
+    expect(result.current.canPublish).toBe(false);
+    expect(result.current.error).toBe("Could not load your published portfolio.");
+  });
   
   test("loads the server portfolio when no local draft exists", async () => {
     // Pretend the server already has a portfolio
@@ -250,7 +267,7 @@ describe("useDraft", () => {
     }
   });
 
-  test("returns false and exposes publish validation errors through error", async () => {
+  test("returns publish validation errors without hiding the editor", async () => {
     jest.mocked(publishPortfolio).mockResolvedValue({
       success: false,
       message: "Invalid input provided",
@@ -271,18 +288,25 @@ describe("useDraft", () => {
       result.current.updateProfile({ name: "Þór Jónsson" });
     });
 
-    let publishSucceeded: boolean | undefined;
+    let publishResult:
+      | Awaited<ReturnType<typeof result.current.publishDraftResult>>
+      | undefined;
     await act(async () => {
-      publishSucceeded = await result.current.publishDraft();
+      publishResult = await result.current.publishDraftResult();
     });
 
-    expect(publishSucceeded).toBe(false);
-    expect(result.current.error).toContain(
-      "content.projects[0].liveUrl: Invalid link: javascript:alert(1)"
-    );
-    expect(result.current.error).toContain(
-      "slug: This portfolio URL is already in use."
-    );
+    expect(publishResult).toMatchObject({
+      success: false,
+      errors: {
+        "content.projects[0].liveUrl": [
+          "Invalid link: javascript:alert(1)",
+        ],
+        slug: ["This portfolio URL is already in use."],
+      },
+    });
+    expect(result.current.error).toBeNull();
+    expect(result.current.loadError).toBe(false);
+    expect(result.current.canPublish).toBe(true);
     expect(publishPortfolio).toHaveBeenCalledWith(
       expect.objectContaining({
         slug: "thor-jonsson",

@@ -82,4 +82,31 @@ describe("PublishDialog", () => {
     );
     expect(await screen.findByRole("status")).toHaveTextContent("Link copied.");
   });
+
+  it("shows a warning when publishing succeeded but the local draft could not be cleared", async () => {
+    render(
+      <PublishDialog
+        open
+        slug="anna"
+        onSlugChange={jest.fn()}
+        publishedSlug={null}
+        visibility="public"
+        onVisibilityChange={jest.fn()}
+        siteOrigin="https://example.com"
+        onClose={jest.fn()}
+        onPublish={jest.fn().mockResolvedValue({
+          success: true,
+          data: { slug: "anna" },
+          message:
+            "Portfolio published, but the saved browser draft could not be cleared.",
+        })}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Publish portfolio" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Portfolio published, but the saved browser draft could not be cleared."
+    );
+  });
 });

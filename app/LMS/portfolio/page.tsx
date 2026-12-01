@@ -19,6 +19,7 @@ export default function PortfolioBuilderPage() {
     updateProfile,
     updateAvailability,
     isLoaded,
+    canPublish,
     error,
     setTheme,
     addProject,
@@ -48,7 +49,7 @@ export default function PortfolioBuilderPage() {
         status={publicationStatus}
         onPublish={() => setPublishDialogOpen(true)}
         isPublishing={isPublishing}
-        publishDisabled={!isLoaded}
+        publishDisabled={!canPublish}
       />
 
       <div className={styles.workspace}>

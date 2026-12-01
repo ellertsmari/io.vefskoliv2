@@ -63,6 +63,7 @@ export function useDraft() {
 
   // Has localStorage been checked?
   const [isLoaded, setIsLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [storageKey, setStorageKey] = useState<string | null>(null);
   // Does the student have unpublished changes?
   const [hasLocalChanges, setHasLocalChanges] = useState(false);
@@ -72,6 +73,7 @@ export function useDraft() {
   const [slugOverride, setSlugOverride] = useState<string | null>(null);
   const [publishedSlug, setPublishedSlug] = useState<string | null>(null);
   const [visibility, setVisibility] = useState<"public" | "hidden">("public");
+  const canPublish = isLoaded && !loadError;
   const slug = slugOverride ?? slugFromName(draft.content.profile.name);
   const setSlug = (value: string) => setSlugOverride(value);
   
@@ -89,6 +91,7 @@ export function useDraft() {
 
         if (!studentId) {
             setError("Please sign in to edit your portfolio.");
+            setLoadError(true);
             return;
         }
 
@@ -141,6 +144,7 @@ export function useDraft() {
 
         if (!result.success) {
           setError("Could not load your published portfolio.");
+          setLoadError(true);
           return;
         }
 
@@ -184,6 +188,7 @@ export function useDraft() {
         if (active) {
           console.error("Could not load portfolio:", error);
           setError("Could not load your portfolio draft.");
+          setLoadError(true);
         }
       } finally {
         if (active) {
@@ -376,11 +381,6 @@ export function useDraft() {
       });
 
       if (!result.success) {
-        const details = Object.entries(result.errors ?? {}).flatMap(
-          ([field, messages]) =>
-            messages.map((message) => `${field}: ${message}`)
-        );
-        setError([result.message, ...details].join("\n"));
         return result;
       }
 
@@ -408,9 +408,12 @@ export function useDraft() {
           localStorage.removeItem(storageKey);
         } catch (storageError) {
           console.error("Could not clear published portfolio draft:", storageError);
-          setError(
-            "Portfolio published, but the saved browser draft could not be cleared."
-          );
+          return {
+            success: true,
+            data: { slug: result.data.slug },
+            message:
+              "Portfolio published, but the saved browser draft could not be cleared.",
+          };
         }
       }
 
@@ -421,7 +424,6 @@ export function useDraft() {
         publishError instanceof Error
           ? publishError.message
           : "Could not publish your portfolio.";
-      setError(message);
       return failure(message);
     } finally {
       setIsPublishing(false);
@@ -433,6 +435,8 @@ export function useDraft() {
   return {
     draft,
     isLoaded,
+    loadError,
+    canPublish,
     hasLocalChanges,
     error,
     updateProfile,
