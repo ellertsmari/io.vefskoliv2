@@ -1,6 +1,6 @@
 import { upload } from "@vercel/blob/client";
-import { mockLocalDraft } from "../__mocks__/mockPortfolio";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { mockLocalDraft } from "utils/portfolio/mockPortfolio";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import PortfolioBuilderPage from "../../app/LMS/portfolio/page";
 import { publishPortfolio } from "serverActions/portfolio/publish";
@@ -243,5 +243,17 @@ describe("Portfolio Builder shell", () => {
         visibility: "hidden",
       })
     );
+  test("Show example shows the sample portfolio without changing the draft", async () => {
+    render(<PortfolioBuilderPage />);
+    await screen.findByText("Not published yet");
+    expect(screen.queryByText("Nordic Trails")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Show example" }));
+    expect(screen.getByText("Nordic Trails")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to my draft" }));
+    expect(screen.queryByText("Nordic Trails")).not.toBeInTheDocument();
+    const saved = JSON.parse(localStorage.getItem("portfolio-draft:test-student") || "{}");
+    expect(saved.content?.projects ?? []).toHaveLength(0);
   });
 });

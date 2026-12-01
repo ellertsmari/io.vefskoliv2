@@ -2,6 +2,7 @@ import type { PortfolioContent } from "types/portfolioTypes";
 import { formatMonth } from "./formatMonth";
 import {
   Availability,
+  AvailabilityArrow,
   AvailabilityDot,
   Headline,
   HeroLines,
@@ -30,7 +31,11 @@ export const Hero = ({ profile, availability, showPhoto = false }: Props) => {
   const badge = availability.openToInternships && (
     <Availability>
       <AvailabilityDot aria-hidden="true" />
-      Open for work/internship → {formatMonth(availability.availableFrom)}
+      <span>
+        Open for work/internship <AvailabilityArrow aria-hidden="true" />{" "}
+        {/* A non-breaking space keeps "January 2027" together on a phone. */}
+        {formatMonth(availability.availableFrom).replace(" ", "\u00A0")}
+      </span>
     </Availability>
   );
 

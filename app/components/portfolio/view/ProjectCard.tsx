@@ -1,3 +1,4 @@
+import { FiArrowUpRight } from "react-icons/fi";
 import type { PortfolioProject } from "types/portfolioTypes";
 import {
   GalleryActionLink,
@@ -105,7 +106,8 @@ export const ProjectCard = ({ project }: Props) => {
                 $primary
                 $multiple={hasBothLinks}
               >
-                ↗ Live page
+                <FiArrowUpRight aria-hidden="true" size={18} />
+                Live page
               </GalleryActionLink>
             )}
             {githubUrl && (
