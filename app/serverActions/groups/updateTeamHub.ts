@@ -1,4 +1,5 @@
 "use server";
+
 import { z } from "zod";
 import { GroupProject } from "models/groupProject";
 import { Team } from "models/team";
@@ -11,17 +12,14 @@ import {
   successNoData,
   invalidInput,
 } from "utils/errors";
-import { objectIdSchema, isTeacher, requireSession, isTeamMember } from "./helpers";
+import {
+  isTeacher,
+  requireSession,
+  isTeamMember,
+  objectIdSchema,
+} from "./helpers";
 import { deleteReplacedImages } from "../blobCleanup";
-
-const optionalUrl = z
-  .string()
-  .trim()
-  .max(2000)
-  .refine((value) => value === "" || /^https?:\/\//.test(value), {
-    message: "Must be a link starting with http(s)://",
-  });
-
+import { optionalUrl } from "./optionalUrl";
 
 const UpdateTeamHubSchema = z.object({
   teamId: objectIdSchema,
@@ -44,7 +42,7 @@ const UpdateTeamHubSchema = z.object({
   logo: optionalStoredImageSchema.optional(),
 });
 
-export type UpdateTeamHubData = z.input<typeof UpdateTeamHubSchema>;
+type UpdateTeamHubData = z.input<typeof UpdateTeamHubSchema>;
 
 export async function updateTeamHub(
   data: UpdateTeamHubData

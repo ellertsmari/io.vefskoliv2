@@ -3,6 +3,8 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { useDraft } from "../../app/LMS/portfolio/builder/useDraft";
 import { getMyPortfolio } from "serverActions/portfolio/getMyPortfolio";
 import { getPortfolioStudentId } from "serverActions/portfolio/getPortfolioStudentId";
+import { publishPortfolio } from "serverActions/portfolio/publish";
+import { mockPortfolioContent } from "utils/portfolio/mockPortfolio";
 
 // Replace real server calls with test versions
 
@@ -12,6 +14,10 @@ jest.mock("serverActions/portfolio/getMyPortfolio", () => ({
 
 jest.mock("serverActions/portfolio/getPortfolioStudentId", () => ({
   getPortfolioStudentId: jest.fn(),
+}));
+
+jest.mock("serverActions/portfolio/publish", () => ({
+  publishPortfolio: jest.fn(),
 }));
 
 describe("useDraft", () => {
@@ -51,7 +57,7 @@ describe("useDraft", () => {
     });
   });
 
-  test("uses the local draft instead of loading the server portfolio", async () => {
+  test("keeps local draft content and restores published URL metadata", async () => {
     // Pretend the student already has a draft in the browser
     const existingDraft = {
       content: {
@@ -87,6 +93,23 @@ describe("useDraft", () => {
       "portfolio-draft:test-student",
       JSON.stringify(existingDraft)
     );
+    jest.mocked(getMyPortfolio).mockResolvedValue({
+      success: true,
+      data: {
+        content: {
+          ...mockPortfolioContent,
+          availability: {
+            ...mockPortfolioContent.availability,
+            availableFrom:
+              mockPortfolioContent.availability.availableFrom.toISOString(),
+          },
+        },
+        slug: "anna-published",
+        visibility: "hidden",
+        publishedAt: "2026-11-20T10:00:00.000Z",
+        updatedAt: "2026-11-21T10:00:00.000Z",
+      },
+    });
 
     // Start the hook
     const { result } = renderHook(() => useDraft());
@@ -101,11 +124,30 @@ describe("useDraft", () => {
       "Anna's unfinished portfolio"
     );
 
-    // The server should NOT have been called
-    expect(getMyPortfolio).not.toHaveBeenCalled();
+    // The server supplies published metadata without replacing local content.
+    expect(getMyPortfolio).toHaveBeenCalled();
+    expect(result.current.slug).toBe("anna-published");
+    expect(result.current.visibility).toBe("hidden");
 
     // The hook should remember there are local changes
     expect(result.current.hasLocalChanges).toBe(true);
+  });
+
+  test("marks publishing unavailable when portfolio loading fails", async () => {
+    jest.mocked(getMyPortfolio).mockResolvedValue({
+      success: false,
+      message: "Could not load portfolio",
+    });
+
+    const { result } = renderHook(() => useDraft());
+
+    await waitFor(() => {
+      expect(result.current.isLoaded).toBe(true);
+    });
+
+    expect(result.current.loadError).toBe(true);
+    expect(result.current.canPublish).toBe(false);
+    expect(result.current.error).toBe("Could not load your published portfolio.");
   });
   
   test("loads the server portfolio when no local draft exists", async () => {
@@ -223,6 +265,97 @@ describe("useDraft", () => {
       // Restore normal browser storage behavior
       saveSpy.mockRestore();
     }
+  });
+
+  test("returns publish validation errors without hiding the editor", async () => {
+    jest.mocked(publishPortfolio).mockResolvedValue({
+      success: false,
+      message: "Invalid input provided",
+      errors: {
+        "content.projects[0].liveUrl": [
+          "Invalid link: javascript:alert(1)",
+        ],
+        slug: ["This portfolio URL is already in use."],
+      },
+    });
+
+    const { result } = renderHook(() => useDraft());
+    await waitFor(() => {
+      expect(result.current.isLoaded).toBe(true);
+    });
+
+    act(() => {
+      result.current.updateProfile({ name: "Þór Jónsson" });
+    });
+
+    let publishResult:
+      | Awaited<ReturnType<typeof result.current.publishDraftResult>>
+      | undefined;
+    await act(async () => {
+      publishResult = await result.current.publishDraftResult();
+    });
+
+    expect(publishResult).toMatchObject({
+      success: false,
+      errors: {
+        "content.projects[0].liveUrl": [
+          "Invalid link: javascript:alert(1)",
+        ],
+        slug: ["This portfolio URL is already in use."],
+      },
+    });
+    expect(result.current.error).toBeNull();
+    expect(result.current.loadError).toBe(false);
+    expect(result.current.canPublish).toBe(true);
+    expect(publishPortfolio).toHaveBeenCalledWith(
+      expect.objectContaining({
+        slug: "thor-jonsson",
+        visibility: "public",
+      })
+    );
+  });
+
+  test("returns true and clears the local draft after publishing", async () => {
+    const updatedAt = "2026-11-27T10:00:00.000Z";
+    jest.mocked(publishPortfolio).mockImplementation(async (input) => ({
+      success: true,
+      data: {
+        content: {
+          ...input.content,
+          availability: {
+            ...input.content.availability,
+            availableFrom:
+              input.content.availability.availableFrom.toISOString(),
+          },
+        },
+        slug: input.slug,
+        visibility: input.visibility,
+        publishedAt: updatedAt,
+        updatedAt,
+      },
+    }));
+
+    const { result } = renderHook(() => useDraft());
+    await waitFor(() => {
+      expect(result.current.isLoaded).toBe(true);
+    });
+
+    act(() => {
+      result.current.updateProfile({ name: "Anna Jónsdóttir" });
+    });
+
+    let publishSucceeded: boolean | undefined;
+    await act(async () => {
+      publishSucceeded = await result.current.publishDraft();
+    });
+
+    expect(publishSucceeded).toBe(true);
+    expect(result.current.hasLocalChanges).toBe(false);
+    expect(result.current.draft.basedOn).toBe(updatedAt);
+    expect(result.current.draft.content.availability.availableFrom).toBeInstanceOf(
+      Date
+    );
+    expect(localStorage.getItem("portfolio-draft:test-student")).toBeNull();
   });
 
   test("updates contact information and theme", async () => {

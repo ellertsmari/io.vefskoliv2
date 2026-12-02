@@ -6,7 +6,21 @@ import { getMyPortfolio } from "serverActions/portfolio/getMyPortfolio";
 import { useCallback, useEffect, useState } from "react";
 import { getPortfolioAvatar } from "serverActions/portfolio/getPortfolioAvatar";
 import { getPortfolioStudentId } from "serverActions/portfolio/getPortfolioStudentId";
+import { publishPortfolio } from "serverActions/portfolio/publish";
+import { failure, type ActionResult } from "utils/errors";
 const STORAGE_KEY = "portfolio-draft";
+
+function slugFromName(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/þ/g, "th")
+    .replace(/æ/g, "ae")
+    .replace(/ð/g, "d")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
 
 // Starting portfolio for a new student
 function createEmptyPortfolio(): PortfolioContent {
@@ -49,14 +63,21 @@ export function useDraft() {
 
   // Has localStorage been checked?
   const [isLoaded, setIsLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [storageKey, setStorageKey] = useState<string | null>(null);
   // Does the student have unpublished changes?
   const [hasLocalChanges, setHasLocalChanges] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   // Error when loading or saving a local draft
   const [error, setError] = useState<string | null>(null);
+  const [slugOverride, setSlugOverride] = useState<string | null>(null);
+  const [publishedSlug, setPublishedSlug] = useState<string | null>(null);
+  const [visibility, setVisibility] = useState<"public" | "hidden">("public");
+  const canPublish = isLoaded && !loadError;
+  const slug = slugOverride ?? slugFromName(draft.content.profile.name);
+  const setSlug = (value: string) => setSlugOverride(value);
   
-  // Load the local draft first, or the published portfolio
+  // Load the local draft and published portfolio metadata
   useEffect(() => {
     let active = true;
 
@@ -70,6 +91,7 @@ export function useDraft() {
 
         if (!studentId) {
             setError("Please sign in to edit your portfolio.");
+            setLoadError(true);
             return;
         }
 
@@ -80,6 +102,7 @@ export function useDraft() {
 
         // Check only this student's saved draft
         const saved = localStorage.getItem(key);
+        let hasLocalDraft = false;
         
         if (saved) {
         try {
@@ -107,7 +130,7 @@ export function useDraft() {
             });
 
             setHasLocalChanges(true);
-            return;
+            hasLocalDraft = true;
         } catch (error) {
             console.warn("Removing invalid local portfolio draft:", error);
             localStorage.removeItem(key);
@@ -121,6 +144,7 @@ export function useDraft() {
 
         if (!result.success) {
           setError("Could not load your published portfolio.");
+          setLoadError(true);
           return;
         }
 
@@ -134,6 +158,12 @@ export function useDraft() {
         }
 
         if (result.data) {
+          setSlugOverride(result.data.slug);
+          setPublishedSlug(result.data.slug);
+          setVisibility(result.data.visibility);
+
+          if (hasLocalDraft) return;
+
           const availableFrom = new Date(
             result.data.content.availability.availableFrom
           );
@@ -158,6 +188,7 @@ export function useDraft() {
         if (active) {
           console.error("Could not load portfolio:", error);
           setError("Could not load your portfolio draft.");
+          setLoadError(true);
         }
       } finally {
         if (active) {
@@ -338,21 +369,74 @@ export function useDraft() {
     saveDraft();
   }, [draft, isLoaded, hasLocalChanges, saveDraft]);
 
-  // Temporary until Issue #38's publishing action is available
-  const publishDraft = async (): Promise<boolean> => {
+  const publishDraftResult = async (): Promise<ActionResult<{ slug: string }>> => {
     setIsPublishing(true);
+    setError(null);
 
     try {
-      setError("Publishing is not available yet. Waiting for Issue #38.");
-      return false;
+      const result = await publishPortfolio({
+        content: draft.content,
+        slug,
+        visibility,
+      });
+
+      if (!result.success) {
+        return result;
+      }
+
+      setSlugOverride(result.data.slug);
+      setPublishedSlug(result.data.slug);
+      setVisibility(result.data.visibility);
+      setDraft((current) => ({
+        ...current,
+        content: {
+          ...result.data.content,
+          availability: {
+            ...result.data.content.availability,
+            availableFrom: new Date(
+              result.data.content.availability.availableFrom
+            ),
+          },
+        },
+        savedAt: "",
+        basedOn: result.data.updatedAt,
+      }));
+      setHasLocalChanges(false);
+
+      if (storageKey) {
+        try {
+          localStorage.removeItem(storageKey);
+        } catch (storageError) {
+          console.error("Could not clear published portfolio draft:", storageError);
+          return {
+            success: true,
+            data: { slug: result.data.slug },
+            message:
+              "Portfolio published, but the saved browser draft could not be cleared.",
+          };
+        }
+      }
+
+      return { success: true, data: { slug: result.data.slug } };
+    } catch (publishError) {
+      console.error("Could not publish portfolio:", publishError);
+      const message =
+        publishError instanceof Error
+          ? publishError.message
+          : "Could not publish your portfolio.";
+      return failure(message);
     } finally {
       setIsPublishing(false);
     }
   };
+  const publishDraft = async (): Promise<boolean> =>
+    (await publishDraftResult()).success;
 
   return {
     draft,
     isLoaded,
+    loadError,
+    canPublish,
     hasLocalChanges,
     error,
     updateProfile,
@@ -365,5 +449,11 @@ export function useDraft() {
     saveDraft,
     isPublishing,
     publishDraft,
+    publishDraftResult,
+    slug,
+    setSlug,
+    publishedSlug,
+    visibility,
+    setVisibility,
   };
 }
