@@ -175,7 +175,9 @@ export default function PublishDialog({
               autoComplete="off"
               id="portfolio-slug"
               name="slug"
-              pattern="[a-z0-9-]+"
+              pattern="[a-z0-9]+(-[a-z0-9]+)*"
+              minLength={3}
+              maxLength={60}
               required
               value={slug}
               onChange={(event) => {
@@ -239,7 +241,7 @@ export default function PublishDialog({
                 {actionErrors.flatMap(([field, messages]) =>
                   messages.map((message, index) => (
                     <li key={`${field}-${index}`}>
-                      <span>{field}</span>: {message}
+                      {message}
                     </li>
                   ))
                 )}

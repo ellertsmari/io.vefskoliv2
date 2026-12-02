@@ -38,20 +38,26 @@ describe("publishPortfolio", () => {
     await closeDatabase();
   });
 
-  it("rejects a slug that is not lowercase alphanumeric or hyphen", async () => {
+  it.each([
+    ["Anna Jónsdóttir", "Use only lowercase letters, numbers and single hyphens between words."],
+    ["-anna", "Use only lowercase letters, numbers and single hyphens between words."],
+    ["anna-", "Use only lowercase letters, numbers and single hyphens between words."],
+    ["anna--smith", "Use only lowercase letters, numbers and single hyphens between words."],
+    ["---", "Use only lowercase letters, numbers and single hyphens between words."],
+    ["ab", "The address must be at least 3 characters."],
+    ["a".repeat(61), "The address can be at most 60 characters."],
+  ])("rejects invalid slug %s", async (slug, message) => {
     const student = await createDummyUser();
     (auth as jest.Mock).mockResolvedValue({
       user: { id: student._id.toString() },
     });
 
-    const result = await publishPortfolio(publishInput("Anna Jónsdóttir"));
+    const result = await publishPortfolio(publishInput(slug));
 
     expect(result).toMatchObject({
       success: false,
       errors: {
-        slug: [
-          "Slug must contain only lowercase letters, numbers, and hyphens.",
-        ],
+        slug: [message],
       },
     });
     await expect(Portfolio.countDocuments()).resolves.toBe(0);
@@ -93,16 +99,20 @@ describe("publishPortfolio", () => {
       success: false,
       errors: {
         "content.profile.photoUrl": [
-          "Invalid link: javascript:alert(1)",
+          "Profile: the profile photo link must start with http:// or https://.",
         ],
         "content.projects[0].imageUrl": [
-          "Invalid link: data:image/svg+xml,<svg>",
+          "Project 1: the image link must start with http:// or https://.",
         ],
-        "content.projects[0].liveUrl": ["Invalid link: ftp://example.com"],
+        "content.projects[0].liveUrl": [
+          "Project 1: the live link must start with http:// or https://.",
+        ],
         "content.contact.linkedinUrl": [
-          "Invalid link: //example.com/profile",
+          "Contact: the LinkedIn link must start with http:// or https://.",
         ],
-        "content.contact.cvUrl": ["Invalid link: mailto:anna@example.com"],
+        "content.contact.cvUrl": [
+          "Contact: the CV link must start with http:// or https://.",
+        ],
       },
     });
     await expect(Portfolio.countDocuments()).resolves.toBe(0);

@@ -5,7 +5,7 @@ import { Types } from "mongoose";
 import { z, ZodError } from "zod";
 import { Portfolio } from "models/portfolio";
 import type { PortfolioContent } from "types/portfolioTypes";
-import { optionalUrl } from "serverActions/groups/updateTeamHub";
+import { optionalUrl } from "serverActions/groups/optionalUrl";
 import {
   type ActionResult,
   ErrorMessages,
@@ -57,8 +57,11 @@ const publishPortfolioSchema = z.object({
   content: portfolioContentSchema,
   slug: z
     .string()
-    .regex(/^[a-z0-9-]+$/, {
-      message: "Slug must contain only lowercase letters, numbers, and hyphens.",
+    .min(3, { message: "The address must be at least 3 characters." })
+    .max(60, { message: "The address can be at most 60 characters." })
+    .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, {
+      message:
+        "Use only lowercase letters, numbers and single hyphens between words.",
     }),
   visibility: z.enum(["public", "hidden"]),
 });
@@ -135,6 +138,7 @@ export async function publishPortfolio(
   const content = validated.data.content;
   const linksToValidate: Array<{
     field: string;
+    label: string;
     link: string;
     setValue: (value: string) => void;
   }> = [];
@@ -142,6 +146,7 @@ export async function publishPortfolio(
   if (typeof content.profile.photoUrl === "string") {
     linksToValidate.push({
       field: "content.profile.photoUrl",
+      label: "Profile: the profile photo link",
       link: content.profile.photoUrl,
       setValue: (value) => {
         content.profile.photoUrl = value;
@@ -153,6 +158,7 @@ export async function publishPortfolio(
     if (typeof project.imageUrl === "string") {
       linksToValidate.push({
         field: `content.projects[${index}].imageUrl`,
+        label: `Project ${index + 1}: the image link`,
         link: project.imageUrl,
         setValue: (value) => {
           project.imageUrl = value;
@@ -163,6 +169,7 @@ export async function publishPortfolio(
     if (typeof project.liveUrl === "string") {
       linksToValidate.push({
         field: `content.projects[${index}].liveUrl`,
+        label: `Project ${index + 1}: the live link`,
         link: project.liveUrl,
         setValue: (value) => {
           project.liveUrl = value;
@@ -173,6 +180,7 @@ export async function publishPortfolio(
     if (typeof project.githubUrl === "string") {
       linksToValidate.push({
         field: `content.projects[${index}].githubUrl`,
+        label: `Project ${index + 1}: the GitHub link`,
         link: project.githubUrl,
         setValue: (value) => {
           project.githubUrl = value;
@@ -184,6 +192,7 @@ export async function publishPortfolio(
   if (typeof content.contact.linkedinUrl === "string") {
     linksToValidate.push({
       field: "content.contact.linkedinUrl",
+      label: "Contact: the LinkedIn link",
       link: content.contact.linkedinUrl,
       setValue: (value) => {
         content.contact.linkedinUrl = value;
@@ -194,6 +203,7 @@ export async function publishPortfolio(
   if (typeof content.contact.githubUrl === "string") {
     linksToValidate.push({
       field: "content.contact.githubUrl",
+      label: "Contact: the GitHub link",
       link: content.contact.githubUrl,
       setValue: (value) => {
         content.contact.githubUrl = value;
@@ -204,6 +214,7 @@ export async function publishPortfolio(
   if (typeof content.contact.cvUrl === "string") {
     linksToValidate.push({
       field: "content.contact.cvUrl",
+      label: "Contact: the CV link",
       link: content.contact.cvUrl,
       setValue: (value) => {
         content.contact.cvUrl = value;
@@ -211,11 +222,11 @@ export async function publishPortfolio(
     });
   }
 
-  const invalidLinks: Array<{ field: string; link: string }> = [];
-  for (const { field, link, setValue } of linksToValidate) {
+  const invalidLinks: Array<{ field: string; label: string }> = [];
+  for (const { field, label, link, setValue } of linksToValidate) {
     const parsedLink = optionalUrl.safeParse(link);
     if (!parsedLink.success) {
-      invalidLinks.push({ field, link });
+      invalidLinks.push({ field, label });
     } else {
       setValue(parsedLink.data);
     }
@@ -224,10 +235,10 @@ export async function publishPortfolio(
   if (invalidLinks.length > 0) {
     return invalidInput(
       new ZodError(
-        invalidLinks.map(({ field, link }) => ({
+        invalidLinks.map(({ field, label }) => ({
           code: z.ZodIssueCode.custom,
           path: [field],
-          message: `Invalid link: ${link}`,
+          message: `${label} must start with http:// or https://.`,
         }))
       )
     );
