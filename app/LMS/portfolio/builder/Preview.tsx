@@ -5,12 +5,35 @@ import { PortfolioView } from "app/components/portfolio/view/PortfolioView";
 import { mockPublicPortfolio } from "utils/portfolio/mockPortfolio";
 import type { LocalDraft, PublicPortfolio } from "types/portfolioTypes";
 import styles from "./Preview.module.css";
+import EmptyState from "./EmptyState";
 
 type PreviewProps = {
   draft: LocalDraft;
+  onStart?: () => void;
 };
 
-export default function Preview({ draft }: PreviewProps) {
+const isDraftEmpty = (draft: LocalDraft) => {
+  const { profile, availability, projects, contact } = draft.content;
+  return (
+    !profile.name.trim() &&
+    !profile.headline.trim() &&
+    !profile.tagline.trim() &&
+    !profile.about.trim() &&
+    !profile.location.trim() &&
+    !profile.photoUrl &&
+    profile.skills.length === 0 &&
+    profile.languages.length === 0 &&
+    !availability.openToInternships &&
+    !availability.lookingFor.trim() &&
+    projects.length === 0 &&
+    !contact.email?.trim() &&
+    !contact.linkedinUrl?.trim() &&
+    !contact.githubUrl?.trim() &&
+    !contact.cvUrl?.trim()
+  );
+};
+
+export default function Preview({ draft, onStart }: PreviewProps) {
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [showExample, setShowExample] = useState(false);
   // The example keeps the student's theme and accent, so a theme can be judged on a full page.
@@ -58,7 +81,11 @@ export default function Preview({ draft }: PreviewProps) {
 
       <div className={styles.previewBody}>
         <div className={device === "mobile" ? styles.mobile : styles.desktop} data-device={device}>
-          <PortfolioView portfolio={previewPortfolio} />
+          {!showExample && isDraftEmpty(draft) ? (
+            <EmptyState onStart={onStart} />
+          ) : (
+            <PortfolioView portfolio={previewPortfolio} />
+          )}
         </div>
       </div>
 

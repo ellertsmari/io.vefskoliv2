@@ -196,6 +196,20 @@ describe("Portfolio Builder shell", () => {
     expect(await screen.findByText("Not published yet")).toBeInTheDocument();
   });
 
+  test("shows a first-time empty state and starts profile editing", async () => {
+    render(<PortfolioBuilderPage />);
+    await screen.findByText("Not published yet");
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Welcome! Your portfolio is empty.",
+      })
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Start with your profile" }));
+    expect(screen.getByRole("heading", { name: "Tell your story" })).toBeInTheDocument();
+  });
+
   test("opens the publish dialog and publishes with the selected visibility", async () => {
     jest.mocked(publishPortfolio).mockImplementation(async (input) => ({
       success: true,
