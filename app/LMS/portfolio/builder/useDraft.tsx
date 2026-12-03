@@ -6,6 +6,7 @@ import { getMyPortfolio } from "serverActions/portfolio/getMyPortfolio";
 import { useCallback, useEffect, useState } from "react";
 import { getPortfolioAvatar } from "serverActions/portfolio/getPortfolioAvatar";
 import { getPortfolioStudentId } from "serverActions/portfolio/getPortfolioStudentId";
+import { reorderItems } from "../../../utils/dragAndDrop/reorderItems";
 const STORAGE_KEY = "portfolio-draft";
 
 // Starting portfolio for a new student
@@ -269,6 +270,24 @@ export function useDraft() {
       },
     }));
   };
+  
+  // Reorder portfolio projects
+  const reorderProject = (draggedId: string, targetId: string) => {
+    setHasLocalChanges(true);
+
+    setDraft((previous) => ({
+      ...previous,
+      savedAt: new Date().toISOString(),
+      content: {
+        ...previous.content,
+        projects: reorderItems(
+          previous.content.projects,
+          draggedId,
+          targetId
+        ),
+      },
+    }));
+  };
 
   // 6. Update contact information
   const updateContact = (
@@ -360,6 +379,7 @@ export function useDraft() {
     addProject,
     updateProject,
     removeProject,
+    reorderProject,
     updateContact,
     setTheme,
     saveDraft,

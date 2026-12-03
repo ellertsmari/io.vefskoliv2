@@ -21,6 +21,7 @@ export default function PortfolioBuilderPage() {
     updateProject,
     removeProject,
     updateContact,
+    reorderProject,
   } = useDraft();
 
   const publicationStatus = !isLoaded
@@ -49,6 +50,7 @@ export default function PortfolioBuilderPage() {
             addProject={addProject}
             updateProject={updateProject}
             removeProject={removeProject}
+            reorderProject={reorderProject}
             updateContact={updateContact}
             contactReady={isLoaded && !error}
           />
