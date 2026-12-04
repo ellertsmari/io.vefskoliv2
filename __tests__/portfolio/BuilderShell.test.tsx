@@ -1,6 +1,6 @@
 import { upload } from "@vercel/blob/client";
 import { mockLocalDraft } from "utils/portfolio/mockPortfolio";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import PortfolioBuilderPage from "../../app/LMS/portfolio/page";
 import { publishPortfolio } from "serverActions/portfolio/publish";
@@ -38,6 +38,57 @@ describe("Portfolio Builder shell", () => {
     fireEvent.click(screen.getByRole("button", { name: "Projects" }));
     fireEvent.click(screen.getByRole("button", { name: "Profile" }));
     expect(screen.getByLabelText("Role / headline")).toHaveValue("My live headline");
+  });
+
+  test("updates the accent color from HEX input or the color picker", async () => {
+    localStorage.clear();
+    render(<PortfolioBuilderPage />);
+    await screen.findByText("Not published yet");
+    fireEvent.change(screen.getByLabelText("Role / headline"), {
+      target: { value: "Designer" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Theme" }));
+    const trigger = screen.getByRole("button", { name: /accent colour picker/i });
+    fireEvent.click(trigger);
+
+    const dialog = screen.getByRole("dialog", { name: "Accent colour picker" });
+    const hexInput = screen.getByRole("textbox", { name: "Accent color HEX value" });
+    const preview = screen.getByLabelText("Portfolio preview");
+    const portfolioPreview = preview.querySelector<HTMLElement>("[style]");
+    expect(within(dialog).getByText(/Contrast on white/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Contrast on black/)).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.change(hexInput, { target: { value: "#12AB34" } });
+      await Promise.resolve();
+    });
+    expect(portfolioPreview?.style.getPropertyValue("--portfolio-accent")).toBe("#12ab34");
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem("portfolio-draft:test-student") || "{}");
+      expect(saved.content?.accentColor).toBe("#12ab34");
+    });
+
+    fireEvent.change(hexInput, { target: { value: "#12AB3" } });
+    expect(screen.getByRole("alert")).toHaveTextContent("Use a valid 6-digit HEX color.");
+    expect(portfolioPreview?.style.getPropertyValue("--portfolio-accent")).toBe("#12ab34");
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Use #6558eb" }));
+    expect(hexInput).toHaveValue("#6558eb");
+    expect(portfolioPreview?.style.getPropertyValue("--portfolio-accent")).toBe("#6558eb");
+
+    fireEvent.change(within(dialog).getByRole("slider", { name: "Hue" }), {
+      target: { value: "120" },
+    });
+    const hueAdjustedColor = (hexInput as HTMLInputElement).value;
+    expect(hueAdjustedColor).not.toBe("#6558eb");
+    expect(portfolioPreview?.style.getPropertyValue("--portfolio-accent")).toBe(hueAdjustedColor);
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem("portfolio-draft:test-student") || "{}");
+      expect(saved.content?.accentColor).toBe(hueAdjustedColor);
+    });
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close colour picker" }));
+    expect(screen.queryByRole("dialog", { name: "Accent colour picker" })).toBeNull();
   });
 
   test("saves uploaded CV in the draft and restores it after reopening", async () => {
