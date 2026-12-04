@@ -15,8 +15,9 @@ type Props = {
 };
 
 /*
- * Every button is always shown: they are part of the design.
- * A field the student left empty gives a button that is not a link.
+ * E-MAIL is always shown: it is part of the design.
+ * LinkedIn, GitHub and CV are optional and appear once the student fills them in.
+ * An empty e-mail gives a button that is not a link.
  */
 const linkProps = (href: string | undefined, newTab = true) =>
   href
@@ -35,11 +36,17 @@ export const Footer = ({ portfolio }: Props) => {
           <FooterLink {...linkProps(contact.email && `mailto:${contact.email}`, false)} $primary>
             E-MAIL
           </FooterLink>
-          <FooterLink {...linkProps(contact.linkedinUrl)}>LinkedIn</FooterLink>
-          <FooterLink {...linkProps(contact.githubUrl)}>GitHub</FooterLink>
-          <FooterLink {...linkProps(cvUrl)} data-accent>
-            CV
-          </FooterLink>
+          {contact.linkedinUrl && (
+            <FooterLink {...linkProps(contact.linkedinUrl)}>LinkedIn</FooterLink>
+          )}
+          {contact.githubUrl && (
+            <FooterLink {...linkProps(contact.githubUrl)}>GitHub</FooterLink>
+          )}
+          {cvUrl && (
+            <FooterLink {...linkProps(cvUrl)} data-accent>
+              CV
+            </FooterLink>
+          )}
         </FooterLinks>
         <FooterBottom>
           Portfolio made with Vefskólinn · {new Date().getFullYear()}
