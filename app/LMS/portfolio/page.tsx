@@ -72,7 +72,7 @@ export default function PortfolioBuilderPage() {
             contactReady={isLoaded && !error}
           />
         )}
-        {isLoaded && !error ? <Preview draft={draft} /> : <p role="status">{error || "Loading preview..."}</p>}
+        {isLoaded && !error ? <Preview draft={draft} reorderProject={reorderProject} /> : <p role="status">{error || "Loading preview..."}</p>}
       </div>
 
       <PublishDialog

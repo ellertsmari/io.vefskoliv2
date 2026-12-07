@@ -13,9 +13,10 @@ import { portfolioMono, portfolioSans, portfolioSerif } from "./fonts";
 
 type Props = {
   portfolio: PublicPortfolio;
+  onReorderProjects?: (draggedId: string, targetId: string) => void;
 };
 
-export const PortfolioView = ({ portfolio }: Props) => {
+export const PortfolioView = ({ portfolio, onReorderProjects }: Props) => {
   const [activeTab, setActiveTab] = useState<PortfolioTab>("work");
   const scrollToContact = () => {
     document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
@@ -40,7 +41,10 @@ export const PortfolioView = ({ portfolio }: Props) => {
             showPhoto={activeTab === "about"}
           />
           {activeTab === "work" ? (
-            <Works projects={portfolio.content.projects} />
+            <Works 
+            projects={portfolio.content.projects}
+            onReorderProjects={onReorderProjects}
+        />
           ) : (
             <About 
               profile={portfolio.content.profile} 

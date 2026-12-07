@@ -16,8 +16,10 @@ import {
   DescriptionPopover,
   ProjectCardContainer,
   ProjectImage,
+  ProjectDragHandle,
   ProjectPlaceholder,
 } from "./Style";
+import type { DragEvent } from "react";
 
 // Same limit as the Gallery card.
 const MAX_DESCRIPTION_LENGTH = 150;
@@ -38,12 +40,22 @@ const shorten = (text: string): string =>
   `${text.slice(0, MAX_DESCRIPTION_LENGTH).replace(/\s+\S*$/, "")}…`;
 
 type Props = {
-  project: PortfolioProject;
+    project: PortfolioProject;
+  onDragStartProject?: () => void;
+  onDragEndProject?: () => void;
+  onDragOverProject?: (event: DragEvent<HTMLElement>) => void;
+  onDropProject?: () => void;
 };
 
 /* Looks like the Gallery card, built from its styles, but shows only what a
    portfolio project has: no module, author or recommendation stars. */
-export const ProjectCard = ({ project }: Props) => {
+export const ProjectCard = ({ 
+  project,
+  onDragStartProject,
+  onDragEndProject,
+  onDragOverProject,
+  onDropProject,
+}: Props) => {
   const { title, description, imageUrl, technologies, liveUrl, githubUrl } = project;
   const hasBothLinks = Boolean(liveUrl && githubUrl);
   const isLong = description.length > MAX_DESCRIPTION_LENGTH;
@@ -51,7 +63,10 @@ export const ProjectCard = ({ project }: Props) => {
   const hiddenTechnologies = technologies.slice(MAX_VISIBLE_TECHNOLOGIES);
 
   return (
-    <ProjectCardContainer>
+    <ProjectCardContainer
+      onDragOver={onDragOverProject}
+      onDrop={onDropProject}
+    >
       {imageUrl ? (
         <ProjectImage>
           {/* eslint-disable-next-line @next/next/no-img-element -- students host project images anywhere */}
@@ -61,6 +76,22 @@ export const ProjectCard = ({ project }: Props) => {
         <ProjectPlaceholder aria-hidden="true">[ Project image ]</ProjectPlaceholder>
       )}
       <GalleryItemContent>
+       {onDragStartProject && (
+          <ProjectDragHandle
+            type="button"
+            draggable={true}
+            onDragStart={(event) => {
+              event.dataTransfer.setData("text/plain", project.id);
+              event.dataTransfer.effectAllowed = "move";
+              onDragStartProject();
+            }}
+            onDragEnd={onDragEndProject}
+            aria-label={`Drag ${title || "project"} to reorder`}
+            title="Drag to reorder"
+          >
+            ⋮⋮
+          </ProjectDragHandle>
+        )}
         <GalleryItemTitle>{title}</GalleryItemTitle>
         {isLong ? (
           // Like the "+N" tags in the Gallery: the full text pops up on hover,

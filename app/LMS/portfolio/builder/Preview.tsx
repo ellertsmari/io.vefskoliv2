@@ -8,9 +8,10 @@ import styles from "./Preview.module.css";
 
 type PreviewProps = {
   draft: LocalDraft;
+  reorderProject?: (draggedId: string, targetId: string) => void;
 };
 
-export default function Preview({ draft }: PreviewProps) {
+export default function Preview({ draft, reorderProject }: PreviewProps) {
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [showExample, setShowExample] = useState(false);
   // The example keeps the student's theme and accent, so a theme can be judged on a full page.
@@ -58,7 +59,11 @@ export default function Preview({ draft }: PreviewProps) {
 
       <div className={styles.previewBody}>
         <div className={device === "mobile" ? styles.mobile : styles.desktop} data-device={device}>
-          <PortfolioView portfolio={previewPortfolio} />
+          <PortfolioView 
+            portfolio={previewPortfolio}
+            onReorderProjects={showExample ? undefined : reorderProject}
+          />
+
         </div>
       </div>
 

@@ -20,7 +20,7 @@ export default function ProjectsStep({
   removeProject,
   reorderProject,
 }: ProjectsStepProps) {
-  const { handleDragStart, handleDragOver, handleDrop } =
+  const { handleDragStart, handleDragOver, handleDrop, handleDragEnd } =
   useDragAndDrop(reorderProject);
   
   return (
@@ -38,6 +38,7 @@ export default function ProjectsStep({
             removeProject={removeProject}
             handleDragStart={handleDragStart}
             handleDrop={handleDrop}
+            handleDragEnd={handleDragEnd}
           />
         ))}
       </div>
@@ -67,6 +68,7 @@ type ProjectCardProps = {
   removeProject: ProjectsStepProps["removeProject"];
   handleDragStart: (id: string) => void;
   handleDrop: (targetId: string) => void;
+  handleDragEnd: () => void;
 };
 
 function ProjectCard({
@@ -76,6 +78,7 @@ function ProjectCard({
   removeProject,
   handleDragStart,
   handleDrop,
+  handleDragEnd,
 }: ProjectCardProps) {
   const [newTechnology, setNewTechnology] = useState("");
 
@@ -110,6 +113,7 @@ function ProjectCard({
     <div
       className={styles.projectCard}
       onDrop={() => handleDrop(project.id)}
+      onDragEnd={handleDragEnd}
     >
       <div className={styles.projectHeader}>
         <span className={styles.projectNumber}>
@@ -206,7 +210,7 @@ function ProjectCard({
 
       <div className={styles.twoColumns}>
         <label className={styles.field}>
-          <span>Live link (optional)</span>
+          <span>Live URL</span>
           <input
             type="url"
             value={project.liveUrl ?? ""}
@@ -215,7 +219,7 @@ function ProjectCard({
           />
         </label>
         <label className={styles.field}>
-          <span>GitHub link (optional)</span>
+          <span>GitHub link</span>
           <input
             type="url"
             value={project.githubUrl ?? ""}
