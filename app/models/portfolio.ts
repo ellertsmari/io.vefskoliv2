@@ -166,6 +166,11 @@ const contentSchema = new Schema(
       required: true,
       default: "editorial",
     },
+
+    accentColor: {
+      type: Schema.Types.String,
+      required: false,
+    },
   },
   { _id: false }
 );

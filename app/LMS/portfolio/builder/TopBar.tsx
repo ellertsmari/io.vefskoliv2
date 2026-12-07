@@ -5,11 +5,16 @@ import previewIcon from "public/portfolio/icons/preview.svg";
 import publishIcon from "public/portfolio/icons/publish.svg";
 import styles from "./TopBar.module.css";
 
-// These actions will be connected in their separate tasks.
 export default function TopBar({
   status,
+  onPublish,
+  isPublishing,
+  publishDisabled,
 }: {
   status: string;
+  onPublish: () => void;
+  isPublishing: boolean;
+  publishDisabled: boolean;
 }) {
   return (
     <header className={styles.topBar}>
@@ -31,8 +36,13 @@ export default function TopBar({
           <Image src={previewIcon} alt="" width={15} height={15} />
           Preview
         </button>
-        <button className={styles.publishButton} type="button" disabled title="Publishing coming later">
-          Publish portfolio
+        <button
+          className={styles.publishButton}
+          type="button"
+          disabled={publishDisabled || isPublishing}
+          onClick={onPublish}
+        >
+          {isPublishing ? "Publishing…" : "Publish portfolio"}
           <Image src={publishIcon} alt="" width={15} height={15} />
         </button>
         <span className={styles.avatar} aria-label="Student avatar placeholder">AJ</span>

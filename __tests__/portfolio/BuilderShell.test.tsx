@@ -1,8 +1,9 @@
 import { upload } from "@vercel/blob/client";
 import { mockLocalDraft } from "utils/portfolio/mockPortfolio";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import PortfolioBuilderPage from "../../app/LMS/portfolio/page";
+import { publishPortfolio } from "serverActions/portfolio/publish";
 import ProjectsStep from "../../app/LMS/portfolio/steps/ProjectsStep";
 import type { PortfolioProject } from "../../types/portfolioTypes";
 
@@ -22,6 +23,10 @@ jest.mock("serverActions/portfolio/getPortfolioAvatar", () => ({
 }));
 
 jest.mock("@vercel/blob/client", () => ({ upload: jest.fn() }));
+
+jest.mock("serverActions/portfolio/publish", () => ({
+  publishPortfolio: jest.fn(),
+}));
 
 describe("Portfolio Builder shell", () => {
   test("updates the live preview and retains profile edits across steps", async () => {
@@ -62,6 +67,7 @@ describe("Portfolio Builder shell", () => {
 
   beforeEach(() => {
     window.localStorage.clear();
+    jest.mocked(publishPortfolio).mockReset();
 
     // Provide a project ID generator in the Jest environment.
     Object.defineProperty(window.crypto, "randomUUID", {
@@ -189,6 +195,55 @@ describe("Portfolio Builder shell", () => {
   test("shows Not published yet when no portfolio exists", async () => {
     render(<PortfolioBuilderPage />);
     expect(await screen.findByText("Not published yet")).toBeInTheDocument();
+  });
+
+  test("opens the publish dialog and publishes with the selected visibility", async () => {
+    jest.mocked(publishPortfolio).mockImplementation(async (input) => ({
+      success: true,
+      data: {
+        content: {
+          ...input.content,
+          availability: {
+            ...input.content.availability,
+            availableFrom:
+              input.content.availability.availableFrom.toISOString(),
+          },
+        },
+        slug: input.slug,
+        visibility: input.visibility,
+        publishedAt: "2026-11-27T10:00:00.000Z",
+        updatedAt: "2026-11-27T10:00:00.000Z",
+      },
+    }));
+
+    render(<PortfolioBuilderPage />);
+    await screen.findByText("Not published yet");
+
+    fireEvent.click(screen.getByRole("button", { name: "Publish portfolio" }));
+
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Portfolio address"), {
+      target: { value: "anna-jonsdottir" },
+    });
+    fireEvent.change(within(dialog).getByLabelText("Visibility"), {
+      target: { value: "hidden" },
+    });
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Publish portfolio" })
+    );
+
+    expect(await within(dialog).findByText("Published URL")).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("link", {
+        name: "http://localhost/portfolio/anna-jonsdottir",
+      })
+    ).toBeInTheDocument();
+    expect(publishPortfolio).toHaveBeenCalledWith(
+      expect.objectContaining({
+        slug: "anna-jonsdottir",
+        visibility: "hidden",
+      })
+    );
   });
 
   test("Show example shows the sample portfolio without changing the draft", async () => {

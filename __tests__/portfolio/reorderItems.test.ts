@@ -16,4 +16,15 @@ describe("reorderItems", () => {
       "lesson-2",
     ]);
   });
+
+  test("keeps the original order when an item is not found", () => {
+  const items = [
+    { id: "a", title: "Item A" },
+    { id: "b", title: "Item B" },
+  ];
+
+  const result = reorderItems(items, "missing", "a");
+
+  expect(result).toEqual(items);
+});
 });

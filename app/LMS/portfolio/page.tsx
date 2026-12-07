@@ -7,14 +7,19 @@ import StepRail from "./builder/StepRail";
 import SidePanel from "./builder/SidePanel";
 import Preview from "./builder/Preview";
 import type { PortfolioStepId } from "./builder/steps";
+import PublishDialog from "./publish/PublishDialog";
 
 export default function PortfolioBuilderPage() {
   const [activeStep, setActiveStep] = useState<PortfolioStepId>("profile");
+  const [publishDialogOpen, setPublishDialogOpen] = useState(false);
+  const siteOrigin =
+    typeof window === "undefined" ? "" : window.location.origin;
   const { 
     draft,
     updateProfile,
     updateAvailability,
     isLoaded,
+    canPublish,
     error,
     setTheme,
     addProject,
@@ -22,6 +27,13 @@ export default function PortfolioBuilderPage() {
     removeProject,
     updateContact,
     reorderProject,
+    isPublishing,
+    publishDraftResult,
+    slug,
+    setSlug,
+    publishedSlug,
+    visibility,
+    setVisibility,
   } = useDraft();
 
   const publicationStatus = !isLoaded
@@ -34,7 +46,12 @@ export default function PortfolioBuilderPage() {
 
   return (
     <main className={styles.builder} aria-label="Portfolio Builder">
-      <TopBar status={publicationStatus} />
+      <TopBar
+        status={publicationStatus}
+        onPublish={() => setPublishDialogOpen(true)}
+        isPublishing={isPublishing}
+        publishDisabled={!canPublish}
+      />
 
       <div className={styles.workspace}>
         <StepRail activeStep={activeStep} onStepChange={setActiveStep} />
@@ -57,6 +74,18 @@ export default function PortfolioBuilderPage() {
         )}
         {isLoaded && !error ? <Preview draft={draft} /> : <p role="status">{error || "Loading preview..."}</p>}
       </div>
+
+      <PublishDialog
+        open={publishDialogOpen}
+        slug={slug}
+        onSlugChange={setSlug}
+        publishedSlug={publishedSlug}
+        visibility={visibility}
+        onVisibilityChange={setVisibility}
+        siteOrigin={siteOrigin}
+        onClose={() => setPublishDialogOpen(false)}
+        onPublish={publishDraftResult}
+      />
     </main>
   );
 }
