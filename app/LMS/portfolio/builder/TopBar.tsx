@@ -33,10 +33,15 @@ export default function TopBar({
       </div>
 
       <div className={styles.actions}>
-        <button className={styles.actionButton} type="button" disabled title="Preview coming later">
+        <a
+          className={styles.actionButton}
+          href="/LMS/portfolio/preview"
+          target="_blank"
+          rel="noopener"
+        >
           <Image src={previewIcon} alt="" width={15} height={15} />
           Preview
-        </button>
+        </a>
         <button
           className={styles.publishButton}
           type="button"

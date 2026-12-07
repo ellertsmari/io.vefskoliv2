@@ -365,6 +365,15 @@ describe("Portfolio Builder shell", () => {
     expect(screen.getByRole("heading", { name: "Tell your story" })).toBeInTheDocument();
   });
 
+  test("Preview opens the draft preview in a new tab", async () => {
+    render(<PortfolioBuilderPage />);
+    await screen.findByText("Not published yet");
+    const preview = screen.getByRole("link", { name: "Preview" });
+    expect(preview).toHaveAttribute("href", "/LMS/portfolio/preview");
+    expect(preview).toHaveAttribute("target", "_blank");
+    expect(preview).toHaveAttribute("rel", "noopener");
+  });
+
   test("opens the publish dialog and publishes with the selected visibility", async () => {
     jest.mocked(publishPortfolio).mockImplementation(async (input) => ({
       success: true,
