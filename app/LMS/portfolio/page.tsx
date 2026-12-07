@@ -22,6 +22,7 @@ export default function PortfolioBuilderPage() {
     canPublish,
     error,
     setTheme,
+    setAccentColor,
     addProject,
     updateProject,
     removeProject,
@@ -59,6 +60,7 @@ export default function PortfolioBuilderPage() {
             activeStep={activeStep}
             draft={draft}
             setTheme={setTheme}
+            setAccentColor={setAccentColor}
             profile={draft.content.profile}
             availability={draft.content.availability}
             updateProfile={updateProfile}
@@ -70,7 +72,14 @@ export default function PortfolioBuilderPage() {
             contactReady={isLoaded && !error}
           />
         )}
-        {isLoaded && !error ? <Preview draft={draft} /> : <p role="status">{error || "Loading preview..."}</p>}
+        {isLoaded && !error ? (
+          <Preview
+            draft={draft}
+            onStart={() => setActiveStep("profile")}
+          />
+        ) : (
+          <p role="status">{error || "Loading preview..."}</p>
+        )}
       </div>
 
       <PublishDialog

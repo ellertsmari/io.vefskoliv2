@@ -17,6 +17,7 @@ type SidePanelProps = ProfileProps & {
   contactReady: boolean;
   draft: LocalDraft;
   setTheme: (theme: PortfolioTheme) => void;
+  setAccentColor: (color: string) => void;
   addProject: () => void;
   updateProject: (id: string, changes: Partial<PortfolioProject>) => void;
   removeProject: (id: string) => void;
@@ -27,6 +28,7 @@ export default function SidePanel({
   activeStep,
   draft,
   setTheme,
+  setAccentColor,
   addProject,
   updateProject,
   removeProject,
@@ -57,7 +59,13 @@ export default function SidePanel({
     title = "Choose your best work";
     description = "Showcase your best work. You can add up to six projects with images, technologies, and links. Drag to change the order.";
   } else if (activeStep === "theme") {
-    stepContent = <ThemeStep draft={draft} setTheme={setTheme} />;
+    stepContent = (
+      <ThemeStep
+        draft={draft}
+        setTheme={setTheme}
+        setAccentColor={setAccentColor}
+      />
+    );
     title = "Pick a look";
     description = "Your content stays the same — only the style changes. You can switch any time.";
   } else {

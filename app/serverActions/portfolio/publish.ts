@@ -50,7 +50,7 @@ const portfolioContentSchema = z.object({
     cvUrl: z.string().optional(),
   }),
   theme: z.enum(["editorial", "minimal", "studio"]),
-  accentColor: z.string().optional(),
+  accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
 });
 
 const publishPortfolioSchema = z.object({
