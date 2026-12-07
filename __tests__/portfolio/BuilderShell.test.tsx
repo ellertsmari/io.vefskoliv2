@@ -5,6 +5,7 @@ import { useState } from "react";
 import PortfolioBuilderPage from "../../app/LMS/portfolio/page";
 import { publishPortfolio } from "serverActions/portfolio/publish";
 import { getPortfolioAvatar } from "serverActions/portfolio/getPortfolioAvatar";
+import { getPortfolioUser } from "serverActions/portfolio/getPortfolioUser";
 import ProjectsStep from "../../app/LMS/portfolio/steps/ProjectsStep";
 import type { PortfolioProject } from "../../types/portfolioTypes";
 
@@ -21,6 +22,10 @@ jest.mock("serverActions/portfolio/getPortfolioStudentId", () => ({
 
 jest.mock("serverActions/portfolio/getPortfolioAvatar", () => ({
   getPortfolioAvatar: jest.fn().mockResolvedValue(null),
+}));
+
+jest.mock("serverActions/portfolio/getPortfolioUser", () => ({
+  getPortfolioUser: jest.fn().mockResolvedValue({ name: "Anna Jónsdóttir", avatarUrl: null }),
 }));
 
 jest.mock("@vercel/blob/client", () => ({ upload: jest.fn() }));
@@ -314,6 +319,22 @@ describe("Portfolio Builder shell", () => {
     expect(desktop).toHaveAttribute("aria-pressed", "true");
     expect(container.querySelector('[data-device="desktop"]')).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Minimal", pressed: true })).toBeInTheDocument();
+  });
+
+  test("shows the signed-in student's initials in the top bar", async () => {
+    render(<PortfolioBuilderPage />);
+    await screen.findByText("Not published yet");
+    const avatar = screen.getByTestId("builder-avatar");
+    await waitFor(() => expect(avatar).toHaveTextContent("AJ"));
+  });
+
+  test("shows the signed-in student's picture in the top bar", async () => {
+    (getPortfolioUser as jest.Mock).mockResolvedValueOnce({
+      name: "Anna Jónsdóttir",
+      avatarUrl: "https://example.com/anna.png",
+    });
+    render(<PortfolioBuilderPage />);
+    expect(await screen.findByAltText("Anna Jónsdóttir's picture")).toBeInTheDocument();
   });
 
   test("shows Not published yet when no portfolio exists", async () => {
