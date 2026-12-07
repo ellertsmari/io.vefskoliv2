@@ -118,6 +118,26 @@ describe("publishPortfolio", () => {
     await expect(Portfolio.countDocuments()).resolves.toBe(0);
   });
 
+  it("rejects an accent color that is not a 6-digit hex value", async () => {
+    const student = await createDummyUser();
+    (auth as jest.Mock).mockResolvedValue({
+      user: { id: student._id.toString() },
+    });
+
+    const result = await publishPortfolio({
+      ...publishInput("anna-jonsdottir"),
+      content: { ...mockPortfolioContent, accentColor: "red" },
+    });
+
+    expect(result).toMatchObject({
+      success: false,
+      errors: {
+        content: ["Invalid"],
+      },
+    });
+    await expect(Portfolio.countDocuments()).resolves.toBe(0);
+  });
+
   it("saves the portfolio and returns serializable dates", async () => {
     const student = await createDummyUser();
     (auth as jest.Mock).mockResolvedValue({

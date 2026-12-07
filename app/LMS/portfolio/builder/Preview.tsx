@@ -5,13 +5,42 @@ import { PortfolioView } from "app/components/portfolio/view/PortfolioView";
 import { mockPublicPortfolio } from "utils/portfolio/mockPortfolio";
 import type { LocalDraft, PublicPortfolio } from "types/portfolioTypes";
 import styles from "./Preview.module.css";
+import EmptyState from "./EmptyState";
+
 
 type PreviewProps = {
   draft: LocalDraft;
   reorderProject?: (draggedId: string, targetId: string) => void;
+  onStart?: () => void;
 };
 
-export default function Preview({ draft, reorderProject }: PreviewProps) {
+const isDraftEmpty = (draft: LocalDraft) => {
+  const { profile, availability, projects, contact } = draft.content;
+
+  return (
+    !profile.name.trim() &&
+    !profile.headline.trim() &&
+    !profile.tagline.trim() &&
+    !profile.about.trim() &&
+    !profile.location.trim() &&
+    profile.skills.length === 0 &&
+    profile.languages.length === 0 &&
+    !availability.openToInternships &&
+    !availability.lookingFor.trim() &&
+    projects.length === 0 &&
+    !contact.email?.trim() &&
+    !contact.linkedinUrl?.trim() &&
+    !contact.githubUrl?.trim() &&
+    !contact.cvUrl?.trim()
+  );
+};
+
+export default function Preview({
+  draft,
+  reorderProject,
+  onStart,
+}: PreviewProps) {
+
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [showExample, setShowExample] = useState(false);
   // The example keeps the student's theme and accent, so a theme can be judged on a full page.
@@ -56,16 +85,22 @@ export default function Preview({ draft, reorderProject }: PreviewProps) {
           </button>
         </div>
       </div>
-
       <div className={styles.previewBody}>
-        <div className={device === "mobile" ? styles.mobile : styles.desktop} data-device={device}>
-          <PortfolioView 
-            portfolio={previewPortfolio}
-            onReorderProjects={showExample ? undefined : reorderProject}
-          />
-
+        <div
+          className={device === "mobile" ? styles.mobile : styles.desktop}
+          data-device={device}
+        >
+          {!showExample && isDraftEmpty(draft) ? (
+            <EmptyState onStart={onStart} />
+          ) : (
+            <PortfolioView
+              portfolio={previewPortfolio}
+              onReorderProjects={showExample ? undefined : reorderProject}
+            />
+          )}
         </div>
       </div>
+
 
       <div className={styles.themeBar} aria-label="Preview theme options">
         <span>Theme</span>
@@ -86,3 +121,4 @@ export default function Preview({ draft, reorderProject }: PreviewProps) {
     </section>
   );
 }
+

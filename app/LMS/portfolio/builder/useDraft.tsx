@@ -354,6 +354,19 @@ export function useDraft() {
     }));
   };
 
+  const setAccentColor = (accentColor: string) => {
+    setHasLocalChanges(true);
+
+    setDraft((previous) => ({
+      ...previous,
+      savedAt: new Date().toISOString(),
+      content: {
+        ...previous.content,
+        accentColor,
+      },
+    }));
+  };
+
   // 8. Save the draft to localStorage only
   
   const saveDraft = useCallback(() => {
@@ -467,6 +480,7 @@ export function useDraft() {
     reorderProject,
     updateContact,
     setTheme,
+    setAccentColor,
     saveDraft,
     isPublishing,
     publishDraft,
