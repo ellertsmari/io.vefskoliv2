@@ -75,6 +75,7 @@ export default function PortfolioBuilderPage() {
         {isLoaded && !error ? (
           <Preview
             draft={draft}
+            setTheme={setTheme}
             onStart={() => setActiveStep("profile")}
           />
         ) : (

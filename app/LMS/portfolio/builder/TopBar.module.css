@@ -73,12 +73,6 @@
   display: block;
 }
 
-.iconButton {
-  width: 38px;
-  border: 1px solid var(--primary-black-30);
-  background: var(--primary-white);
-}
-
 .actionButton {
   padding: 0 16px;
   border: 1px solid var(--primary-black-30);

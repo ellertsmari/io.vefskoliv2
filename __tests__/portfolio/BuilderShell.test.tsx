@@ -270,7 +270,12 @@ describe("Portfolio Builder shell", () => {
     expect(screen.getByText("Dark, high contrast")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: /studio/i }));
     expect(screen.getByRole("radio", { name: /studio/i })).toBeChecked();
-    expect(screen.getByRole("button", { name: "Selected Studio" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Studio", pressed: true })).toBeInTheDocument();
+    // The theme buttons under the preview change the theme too, and the Theme step follows.
+    fireEvent.click(screen.getByRole("button", { name: "Editorial" }));
+    expect(screen.getByRole("button", { name: "Editorial", pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Studio", pressed: false })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /editorial/i })).toBeChecked();
     expect(screen.getByText("Step 3 of 4")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Contact" }));
@@ -308,7 +313,7 @@ describe("Portfolio Builder shell", () => {
     fireEvent.click(desktop);
     expect(desktop).toHaveAttribute("aria-pressed", "true");
     expect(container.querySelector('[data-device="desktop"]')).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Selected Minimal" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Minimal", pressed: true })).toBeInTheDocument();
   });
 
   test("shows Not published yet when no portfolio exists", async () => {
