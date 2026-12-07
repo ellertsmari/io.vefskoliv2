@@ -55,8 +55,10 @@ describe("Portfolio Builder shell", () => {
     const hexInput = screen.getByRole("textbox", { name: "Accent color HEX value" });
     const preview = screen.getByLabelText("Portfolio preview");
     const portfolioPreview = preview.querySelector<HTMLElement>("[style]");
-    expect(within(dialog).getByText(/Contrast on white/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/Contrast on black/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Accent on white/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Accent on black/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Black text on accent.*normal text/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Accent on Minimal background/)).toBeInTheDocument();
 
     await act(async () => {
       fireEvent.change(hexInput, { target: { value: "#12AB34" } });
@@ -89,6 +91,68 @@ describe("Portfolio Builder shell", () => {
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Close colour picker" }));
     expect(screen.queryByRole("dialog", { name: "Accent colour picker" })).toBeNull();
+    expect(trigger).toHaveFocus();
+  });
+
+  test("returns focus to the accent button when the picker closes with Escape or outside click", async () => {
+    localStorage.clear();
+    render(<PortfolioBuilderPage />);
+    await screen.findByText("Not published yet");
+    fireEvent.click(screen.getByRole("button", { name: "Theme" }));
+    const trigger = screen.getByRole("button", { name: /accent colour picker/i });
+
+    fireEvent.click(trigger);
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Accent color HEX value" }), {
+      key: "Escape",
+    });
+    expect(screen.queryByRole("dialog", { name: "Accent colour picker" })).toBeNull();
+    expect(trigger).toHaveFocus();
+
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole("radio", { name: /studio/i }));
+    expect(screen.queryByRole("dialog", { name: "Accent colour picker" })).toBeNull();
+    expect(trigger).toHaveFocus();
+  });
+
+  test("checks black text at 4.5:1 and accent text on the selected theme background", async () => {
+    localStorage.clear();
+    render(<PortfolioBuilderPage />);
+    await screen.findByText("Not published yet");
+    fireEvent.click(screen.getByRole("button", { name: "Theme" }));
+    fireEvent.click(screen.getByRole("radio", { name: /editorial/i }));
+    const trigger = screen.getByRole("button", { name: /accent colour picker/i });
+    fireEvent.click(trigger);
+
+    const dialog = screen.getByRole("dialog", { name: "Accent colour picker" });
+    const hexInput = screen.getByRole("textbox", { name: "Accent color HEX value" });
+    await act(async () => {
+      fireEvent.change(hexInput, { target: { value: "#E7E7E4" } });
+      await Promise.resolve();
+    });
+    expect(
+      within(dialog).getByText(/Accent on Editorial background 1\.0:1 — Needs stronger contrast/)
+    ).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.change(hexInput, { target: { value: "#737373" } });
+      await Promise.resolve();
+    });
+    expect(
+      within(dialog).getByText(/Black text on accent 4\.4:1 — Needs stronger contrast for normal text/)
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: /studio/i }));
+    expect(trigger).toHaveFocus();
+    fireEvent.click(trigger);
+    await act(async () => {
+      fireEvent.change(screen.getByRole("textbox", { name: "Accent color HEX value" }), {
+        target: { value: "#19181B" },
+      });
+      await Promise.resolve();
+    });
+    expect(
+      screen.getByText(/Accent on Studio background 1\.0:1 — Needs stronger contrast/)
+    ).toBeInTheDocument();
   });
 
   test("saves uploaded CV in the draft and restores it after reopening", async () => {

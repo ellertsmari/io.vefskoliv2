@@ -8,7 +8,10 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from "react";
 import type { LocalDraft, PortfolioTheme } from "types/portfolioTypes";
-import { DEFAULT_ACCENT_COLOUR } from "app/components/portfolio/view/themes";
+import {
+  DEFAULT_ACCENT_COLOUR,
+  PORTFOLIO_THEMES,
+} from "app/components/portfolio/view/themes";
 import styles from "./ThemeStep.module.css";
 
 const themes: Array<{
@@ -92,19 +95,24 @@ function hsvToHex({ hue, saturation, brightness }: HsvColor): string {
   return `#${toHex(red)}${toHex(green)}${toHex(blue)}`;
 }
 
-function contrastRatio(hex: string, background: "white" | "black"): number {
+function relativeLuminance(hex: string): number {
   const channels = [1, 3, 5].map((index) => {
     const channel = parseInt(hex.slice(index, index + 2), 16) / 255;
     return channel <= 0.04045
       ? channel / 12.92
       : ((channel + 0.055) / 1.055) ** 2.4;
   });
-  const luminance =
-    channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722;
-  const backgroundLuminance = background === "white" ? 1 : 0;
   return (
-    (Math.max(luminance, backgroundLuminance) + 0.05) /
-    (Math.min(luminance, backgroundLuminance) + 0.05)
+    channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722
+  );
+}
+
+function contrastRatio(foreground: string, background: string): number {
+  const foregroundLuminance = relativeLuminance(foreground);
+  const backgroundLuminance = relativeLuminance(background);
+  return (
+    (Math.max(foregroundLuminance, backgroundLuminance) + 0.05) /
+    (Math.min(foregroundLuminance, backgroundLuminance) + 0.05)
   );
 }
 
@@ -126,11 +134,14 @@ export default function ThemeStep({
   );
   const committedColorRef = useRef(accentColor);
   const pickerRef = useRef<HTMLDivElement>(null);
+  const pickerTriggerRef = useRef<HTMLButtonElement>(null);
   const hexInputRef = useRef<HTMLInputElement>(null);
 
   const isValidHex = HEX_COLOR_PATTERN.test(hexInput);
-  const whiteContrast = contrastRatio(accentColor, "white");
-  const blackContrast = contrastRatio(accentColor, "black");
+  const whiteContrast = contrastRatio(accentColor, "#ffffff");
+  const blackContrast = contrastRatio(accentColor, "#000000");
+  const theme = PORTFOLIO_THEMES[draft.content.theme];
+  const themeContrast = contrastRatio(accentColor, theme.colours.background);
 
   const commitColor = (color: string) => {
     const normalized = color.toLowerCase();
@@ -177,13 +188,14 @@ export default function ThemeStep({
       setHexInput(committedColorRef.current);
     }
     setPickerOpen(false);
+    pickerTriggerRef.current?.focus();
   }, []);
 
   useEffect(() => {
     if (!pickerOpen) return;
     hexInputRef.current?.focus();
 
-    const handlePointerDown = (event: PointerEvent) => {
+    const handleClick = (event: MouseEvent) => {
       if (
         event.target instanceof Node &&
         !pickerRef.current?.contains(event.target)
@@ -195,10 +207,10 @@ export default function ThemeStep({
       if (event.key === "Escape") closePicker();
     };
 
-    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("click", handleClick);
     document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("click", handleClick);
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [pickerOpen, closePicker]);
@@ -261,6 +273,7 @@ export default function ThemeStep({
         </p>
         <div className={styles.pickerAnchor} ref={pickerRef}>
           <button
+            ref={pickerTriggerRef}
             type="button"
             className={styles.pickerTrigger}
             aria-label={`Accent colour picker, ${accentColor}`}
@@ -439,7 +452,7 @@ export default function ThemeStep({
                   }`}
                 >
                   <span aria-hidden="true" />
-                  Contrast on white {whiteContrast.toFixed(1)}:1 —{" "}
+                  Accent on white {whiteContrast.toFixed(1)}:1 —{" "}
                   {whiteContrast >= 3
                     ? "OK for large text"
                     : "Needs stronger contrast for large text"}
@@ -450,8 +463,35 @@ export default function ThemeStep({
                   }`}
                 >
                   <span aria-hidden="true" />
-                  Contrast on black {blackContrast.toFixed(1)}:1 —{" "}
+                  Accent on black {blackContrast.toFixed(1)}:1 —{" "}
                   {blackContrast >= 3
+                    ? "OK for large text"
+                    : "Needs stronger contrast for large text"}
+                </p>
+                <p
+                  className={`${styles.contrastNote} ${
+                    blackContrast >= 4.5
+                      ? styles.contrastPass
+                      : styles.contrastFail
+                  }`}
+                >
+                  <span aria-hidden="true" />
+                  Black text on accent {blackContrast.toFixed(1)}:1 —{" "}
+                  {blackContrast >= 4.5
+                    ? "OK for normal text"
+                    : "Needs stronger contrast for normal text"}
+                </p>
+                <p
+                  className={`${styles.contrastNote} ${
+                    themeContrast >= 3
+                      ? styles.contrastPass
+                      : styles.contrastFail
+                  }`}
+                >
+                  <span aria-hidden="true" />
+                  Accent on {theme.label} background {themeContrast.toFixed(1)}
+                  :1 —{" "}
+                  {themeContrast >= 3
                     ? "OK for large text"
                     : "Needs stronger contrast for large text"}
                 </p>

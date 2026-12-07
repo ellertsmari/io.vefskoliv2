@@ -504,7 +504,7 @@
   gap: 7px;
   margin: 0;
   color: var(--primary-black-60);
-  font-size: 11px;
+  font-size: var(--text-xs);
   line-height: 1.15;
 }
 
@@ -517,11 +517,11 @@
 }
 
 .contrastPass > span {
-  background: #229e4b;
+  background: var(--error-success-100);
 }
 
 .contrastFail > span {
-  background: #c9372c;
+  background: var(--error-failure-100);
 }
 
 .visuallyHidden {
