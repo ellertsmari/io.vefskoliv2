@@ -13,10 +13,10 @@
   width: min(100%, 520px);
   max-height: calc(100dvh - 48px);
   overflow: auto;
-  border: 1px solid #e6e6e6;
-  border-radius: 14px;
-  background: #fff;
-  color: #111;
+  border: 1px solid var(--primary-black-10);
+  border-radius: var(--radius-lg);
+  background: var(--primary-white);
+  color: var(--primary-black-100);
   box-shadow: 0 18px 60px rgb(0 0 0 / 22%);
 }
 
@@ -26,12 +26,12 @@
   justify-content: space-between;
   gap: 20px;
   padding: 24px 24px 18px;
-  border-bottom: 1px solid #e6e6e6;
+  border-bottom: 1px solid var(--primary-black-10);
 }
 
 .eyebrow {
   margin: 0 0 7px;
-  color: #666;
+  color: var(--primary-black-60);
   font-family: "Roboto Mono", monospace;
   font-size: var(--text-xs);
   letter-spacing: 1px;
@@ -39,7 +39,7 @@
 
 .title {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--text-xl);
   font-weight: 600;
   line-height: 1.25;
 }
@@ -50,12 +50,12 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  border: 1px solid #d6d6d6;
-  border-radius: 8px;
-  background: #fff;
-  color: #111;
+  border: 1px solid var(--primary-black-30);
+  border-radius: var(--radius-md);
+  background: var(--primary-white);
+  color: var(--primary-black-100);
   font: inherit;
-  font-size: 24px;
+  font-size: var(--text-2xl);
   line-height: 1;
   cursor: pointer;
 }
@@ -63,15 +63,25 @@
 .form {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  /* 6px inside a field group (label, field, hint); groups add 14px on top. */
+  gap: 6px;
   padding: 22px 24px 24px;
+}
+
+.visibilityLabel,
+.warning,
+.errors,
+.domainNote,
+.form > .copyConfirmation,
+.publishedLink {
+  margin-top: 14px;
 }
 
 .slugLabel,
 .visibilityLabel,
 .publishedLabel {
-  color: #333;
-  font-size: 12px;
+  color: var(--primary-black-100);
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 
@@ -80,21 +90,21 @@
   align-items: center;
   min-height: 44px;
   overflow: hidden;
-  border: 1px solid #d6d6d6;
-  border-radius: 8px;
-  background: #fff;
-  font-size: 13px;
+  border: 1px solid var(--primary-black-30);
+  border-radius: var(--radius-md);
+  background: var(--primary-white);
+  font-size: var(--text-sm);
 }
 
 .slugInput:focus-within {
-  border-color: #111;
+  border-color: var(--primary-black-100);
   outline: 2px solid rgb(17 17 17 / 12%);
 }
 
 .slugInput > span {
   flex: 0 0 auto;
   padding-left: 12px;
-  color: #666;
+  color: var(--primary-black-60);
   white-space: pre;
 }
 
@@ -108,14 +118,14 @@
   border: 0;
   outline: 0;
   background: transparent;
-  color: #111;
+  color: var(--primary-black-100);
   font: inherit;
 }
 
 .urlPreview {
   overflow-wrap: anywhere;
-  margin: -4px 0 4px;
-  color: #666;
+  margin: 0;
+  color: var(--primary-black-60);
   font-family: "Roboto Mono", monospace;
   font-size: var(--text-xs);
   line-height: 1.5;
@@ -126,16 +136,16 @@
   width: 100%;
   min-height: 40px;
   padding: 0 10px;
-  border: 1px solid #d6d6d6;
-  border-radius: 8px;
-  background: #fff;
-  color: #111;
+  border: 1px solid var(--primary-black-30);
+  border-radius: var(--radius-md);
+  background: var(--primary-white);
+  color: var(--primary-black-100);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 
 .visibilitySelect:focus-visible {
-  outline: 2px solid #111;
+  outline: 2px solid var(--primary-black-100);
   outline-offset: 2px;
 }
 
@@ -145,11 +155,11 @@
   flex-direction: column;
   gap: 7px;
   padding: 12px;
-  border: 1px solid #e7c56a;
-  border-radius: 9px;
-  background: #fff8df;
-  color: #4e3b0a;
-  font-size: 12px;
+  border: 1px solid var(--error-pending-60);
+  border-radius: var(--radius-md);
+  background: var(--error-pending-10);
+  color: var(--primary-black-100);
+  font-size: var(--text-xs);
   line-height: 1.5;
 }
 
@@ -179,20 +189,19 @@
 .confirmChange input {
   flex: 0 0 auto;
   margin: 2px 0 0;
-  accent-color: #111;
+  accent-color: var(--primary-black-100);
 }
 
 .domainNote {
-  margin: 2px 0;
-  color: #666;
-  font-size: 12px;
+  margin-bottom: 0;
+  color: var(--primary-black-60);
+  font-size: var(--text-xs);
   line-height: 1.5;
 }
 
 .errors {
-  border-color: #e2a5a5;
-  background: #fff0f0;
-  color: #7a1f1f;
+  border-color: var(--error-failure-60);
+  background: var(--error-failure-10);
 }
 
 .errors ul {
@@ -216,14 +225,14 @@
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  border: 1px solid #d6d6d6;
-  border-radius: 9px;
-  background: #f7f7f7;
+  border: 1px solid var(--primary-black-30);
+  border-radius: var(--radius-md);
+  background: var(--primary-black-5);
 }
 
 .publishedLink a {
   overflow-wrap: anywhere;
-  color: #111;
+  color: var(--primary-black-100);
   font-family: "Roboto Mono", monospace;
   font-size: var(--text-xs);
   line-height: 1.5;
@@ -243,6 +252,7 @@
   font-size: var(--text-xs);
 }
 
+/* Darker than the --error-*-100 tokens, which are too light for small text. */
 .copyConfirmation {
   color: #24633b;
 }
@@ -255,9 +265,9 @@
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-  margin-top: 8px;
+  margin-top: 14px;
   padding-top: 16px;
-  border-top: 1px solid #e6e6e6;
+  border-top: 1px solid var(--primary-black-10);
 }
 
 .primaryButton,
@@ -268,17 +278,17 @@
   justify-content: center;
   min-height: 38px;
   padding: 0 15px;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
   cursor: pointer;
 }
 
 .primaryButton {
-  border: 1px solid #111;
-  background: #111;
-  color: #fff;
+  border: 1px solid var(--primary-black-100);
+  background: var(--primary-black-100);
+  color: var(--primary-white);
 }
 
 .primaryButton:disabled {
@@ -287,15 +297,15 @@
 }
 
 .secondaryButton {
-  border: 1px solid #d6d6d6;
-  background: #fff;
-  color: #111;
+  border: 1px solid var(--primary-black-30);
+  background: var(--primary-white);
+  color: var(--primary-black-100);
 }
 
 .primaryButton:focus-visible,
 .secondaryButton:focus-visible,
 .closeButton:focus-visible {
-  outline: 2px solid #111;
+  outline: 2px solid var(--primary-black-100);
   outline-offset: 2px;
 }
 
