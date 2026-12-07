@@ -20,7 +20,6 @@ const isDraftEmpty = (draft: LocalDraft) => {
     !profile.tagline.trim() &&
     !profile.about.trim() &&
     !profile.location.trim() &&
-    !profile.photoUrl &&
     profile.skills.length === 0 &&
     profile.languages.length === 0 &&
     !availability.openToInternships &&

@@ -183,12 +183,12 @@ export default function ThemeStep({
     });
   };
 
-  const closePicker = useCallback(() => {
+  const closePicker = useCallback((restoreFocus = false) => {
     if (!HEX_COLOR_PATTERN.test(hexInputRef.current?.value ?? "")) {
       setHexInput(committedColorRef.current);
     }
     setPickerOpen(false);
-    pickerTriggerRef.current?.focus();
+    if (restoreFocus) pickerTriggerRef.current?.focus();
   }, []);
 
   useEffect(() => {
@@ -204,7 +204,7 @@ export default function ThemeStep({
       }
     };
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") closePicker();
+      if (event.key === "Escape") closePicker(true);
     };
 
     document.addEventListener("click", handleClick);
@@ -304,7 +304,7 @@ export default function ThemeStep({
                   type="button"
                   className={styles.closeButton}
                   aria-label="Close colour picker"
-                  onClick={closePicker}
+                  onClick={() => closePicker(true)}
                 >
                   <svg viewBox="0 0 16 16" aria-hidden="true">
                     <path d="m4 4 8 8m0-8-8 8" />

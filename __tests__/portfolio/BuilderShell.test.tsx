@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { useState } from "react";
 import PortfolioBuilderPage from "../../app/LMS/portfolio/page";
 import { publishPortfolio } from "serverActions/portfolio/publish";
+import { getPortfolioAvatar } from "serverActions/portfolio/getPortfolioAvatar";
 import ProjectsStep from "../../app/LMS/portfolio/steps/ProjectsStep";
 import type { PortfolioProject } from "../../types/portfolioTypes";
 
@@ -109,9 +110,11 @@ describe("Portfolio Builder shell", () => {
     expect(trigger).toHaveFocus();
 
     fireEvent.click(trigger);
-    fireEvent.click(screen.getByRole("radio", { name: /studio/i }));
+    const studioRadio = screen.getByRole("radio", { name: /studio/i });
+    studioRadio.focus();
+    fireEvent.click(studioRadio);
     expect(screen.queryByRole("dialog", { name: "Accent colour picker" })).toBeNull();
-    expect(trigger).toHaveFocus();
+    expect(studioRadio).toHaveFocus();
   });
 
   test("checks black text at 4.5:1 and accent text on the selected theme background", async () => {
@@ -141,8 +144,10 @@ describe("Portfolio Builder shell", () => {
       within(dialog).getByText(/Black text on accent 4\.4:1 — Needs stronger contrast for normal text/)
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("radio", { name: /studio/i }));
-    expect(trigger).toHaveFocus();
+    const studioRadio = screen.getByRole("radio", { name: /studio/i });
+    studioRadio.focus();
+    fireEvent.click(studioRadio);
+    expect(studioRadio).toHaveFocus();
     fireEvent.click(trigger);
     await act(async () => {
       fireEvent.change(screen.getByRole("textbox", { name: "Accent color HEX value" }), {
@@ -312,9 +317,18 @@ describe("Portfolio Builder shell", () => {
   });
 
   test("shows a first-time empty state and starts profile editing", async () => {
+    let resolveAvatar!: (avatar: string) => void;
+    const avatarResponse = new Promise<string>((resolve) => {
+      resolveAvatar = resolve;
+    });
+    jest.mocked(getPortfolioAvatar).mockClear().mockReturnValueOnce(avatarResponse);
     render(<PortfolioBuilderPage />);
+    await waitFor(() => expect(getPortfolioAvatar).toHaveBeenCalled());
+    await act(async () => {
+      resolveAvatar("https://example.com/lms-avatar.png");
+      await avatarResponse;
+    });
     await screen.findByText("Not published yet");
-
     expect(
       screen.getByRole("heading", {
         name: "Welcome! Your portfolio is empty.",
