@@ -33,7 +33,7 @@
   margin: 0 0 7px;
   color: #666;
   font-family: "Roboto Mono", monospace;
-  font-size: 10px;
+  font-size: var(--text-xs);
   letter-spacing: 1px;
 }
 
@@ -103,7 +103,8 @@
   width: 100%;
   min-width: 0;
   height: 42px;
-  padding: 0 12px 0 4px;
+  /* No left padding: "/portfolio/" and the address read as one link. */
+  padding: 0 12px 0 0;
   border: 0;
   outline: 0;
   background: transparent;
@@ -116,7 +117,7 @@
   margin: -4px 0 4px;
   color: #666;
   font-family: "Roboto Mono", monospace;
-  font-size: 11px;
+  font-size: var(--text-xs);
   line-height: 1.5;
 }
 
@@ -152,8 +153,14 @@
   line-height: 1.5;
 }
 
+.warning strong {
+  font-size: var(--text-sm);
+}
+
+/* The global p style sets its own size; keep the warning's. */
 .warning p {
   margin: 0;
+  font-size: inherit;
 }
 
 .warning p span {
@@ -218,7 +225,7 @@
   overflow-wrap: anywhere;
   color: #111;
   font-family: "Roboto Mono", monospace;
-  font-size: 11px;
+  font-size: var(--text-xs);
   line-height: 1.5;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -233,7 +240,7 @@
 
 .copyConfirmation,
 .copyError {
-  font-size: 11px;
+  font-size: var(--text-xs);
 }
 
 .copyConfirmation {
