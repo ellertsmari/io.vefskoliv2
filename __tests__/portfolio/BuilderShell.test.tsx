@@ -290,6 +290,37 @@ describe("Portfolio Builder shell", () => {
     expect(screen.getByText("Step 4 of 4")).toBeInTheDocument();
   });
 
+  test("Next goes through the steps, scrolls the panel up and focuses the new heading", async () => {
+    // jsdom has no scrollIntoView.
+    const scrollIntoView = jest.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    render(<PortfolioBuilderPage />);
+    await screen.findByText("Not published yet");
+
+    fireEvent.click(screen.getByRole("button", { name: "Next: Projects" }));
+    expect(screen.getByRole("heading", { name: "Choose your best work" })).toHaveFocus();
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
+
+    fireEvent.click(screen.getByRole("button", { name: "Next: Theme" }));
+    expect(screen.getByRole("heading", { name: "Pick a look" })).toHaveFocus();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next: Contact" }));
+    expect(screen.getByRole("heading", { name: "Help them reach you" })).toHaveFocus();
+    expect(screen.queryByRole("button", { name: /^Next:/ })).not.toBeInTheDocument();
+  });
+
+  test("the last step's Publish button opens the publish dialog", async () => {
+    Element.prototype.scrollIntoView = jest.fn();
+    render(<PortfolioBuilderPage />);
+    await screen.findByText("Not published yet");
+    fireEvent.click(screen.getByRole("button", { name: "Contact" }));
+
+    const panel = screen.getByRole("region", { name: "Portfolio step settings" });
+    fireEvent.click(within(panel).getByRole("button", { name: "Publish portfolio" }));
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
   test("renders the real PortfolioView and switches device widths", async () => {
     const savedDraft = {
       ...mockLocalDraft,

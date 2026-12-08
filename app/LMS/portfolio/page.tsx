@@ -91,6 +91,9 @@ export default function PortfolioBuilderPage() {
             reorderProject={reorderProject}
             updateContact={updateContact}
             contactReady={isLoaded && !error}
+            onStepChange={setActiveStep}
+            onPublish={() => setPublishDialogOpen(true)}
+            publishDisabled={!canPublish || isPublishing}
           />
         )}
 
