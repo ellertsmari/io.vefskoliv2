@@ -3,16 +3,19 @@
 import { useState } from "react";
 import { PortfolioView } from "app/components/portfolio/view/PortfolioView";
 import { mockPublicPortfolio } from "utils/portfolio/mockPortfolio";
-import type { LocalDraft, PublicPortfolio } from "types/portfolioTypes";
+import type { LocalDraft, PortfolioTheme, PublicPortfolio } from "types/portfolioTypes";
 import styles from "./Preview.module.css";
 import EmptyState from "./EmptyState";
 
 
 type PreviewProps = {
   draft: LocalDraft;
+  setTheme: (theme: PortfolioTheme) => void;
   reorderProject?: (draggedId: string, targetId: string) => void;
   onStart?: () => void;
 };
+
+const THEMES = ["minimal", "editorial", "studio"] as const satisfies readonly PortfolioTheme[];
 
 const isDraftEmpty = (draft: LocalDraft) => {
   const { profile, availability, projects, contact } = draft.content;
@@ -35,11 +38,7 @@ const isDraftEmpty = (draft: LocalDraft) => {
   );
 };
 
-export default function Preview({
-  draft,
-  reorderProject,
-  onStart,
-}: PreviewProps) {
+export default function Preview({ draft, setTheme, onStart, reorderProject, }: PreviewProps) {
 
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [showExample, setShowExample] = useState(false);
@@ -102,16 +101,16 @@ export default function Preview({
       </div>
 
 
-      <div className={styles.themeBar} aria-label="Preview theme options">
-        <span>Theme</span>
-        <div className={styles.themeButtons}>
-          {(["minimal","editorial", "studio"] as const).map((theme) => (
+      {/* A shortcut to the Theme step: switch themes while looking at the whole page. */}
+      <div className={styles.themeBar}>
+        <span id="preview-theme-label">Theme</span>
+        <div className={styles.themeButtons} role="group" aria-labelledby="preview-theme-label">
+          {THEMES.map((theme) => (
             <button
               type="button"
               key={theme}
-              disabled
-              className={draft.content.theme === theme ? styles.selectedTheme : undefined}
-              aria-label={`${draft.content.theme === theme ? "Selected " : ""}${theme.charAt(0).toUpperCase() + theme.slice(1)}`}
+              aria-pressed={draft.content.theme === theme}
+              onClick={() => setTheme(theme)}
             >
               {theme.charAt(0).toUpperCase() + theme.slice(1)}
             </button>
