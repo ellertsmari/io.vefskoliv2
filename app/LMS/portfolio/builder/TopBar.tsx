@@ -1,8 +1,9 @@
 import Image from "next/image";
 import logoIcon from "public/portfolio/icons/logo.svg";
-import settingsIcon from "public/portfolio/icons/settings.svg";
 import previewIcon from "public/portfolio/icons/preview.svg";
 import publishIcon from "public/portfolio/icons/publish.svg";
+import { Avatar } from "UIcomponents/avatar/Avatar";
+import type { PortfolioUser } from "serverActions/portfolio/getPortfolioUser";
 import styles from "./TopBar.module.css";
 
 export default function TopBar({
@@ -10,11 +11,14 @@ export default function TopBar({
   onPublish,
   isPublishing,
   publishDisabled,
+  user,
 }: {
   status: string;
   onPublish: () => void;
   isPublishing: boolean;
   publishDisabled: boolean;
+  /** The signed-in student; null while loading or if it could not be read. */
+  user: PortfolioUser | null;
 }) {
   return (
     <header className={styles.topBar}>
@@ -29,13 +33,15 @@ export default function TopBar({
       </div>
 
       <div className={styles.actions}>
-        <button className={styles.iconButton} type="button" disabled title="Settings coming later" aria-label="Settings (coming later)">
-          <Image src={settingsIcon} alt="" width={16} height={16} />
-        </button>
-        <button className={styles.actionButton} type="button" disabled title="Preview coming later">
+        <a
+          className={styles.actionButton}
+          href="/LMS/portfolio/preview"
+          target="_blank"
+          rel="noopener"
+        >
           <Image src={previewIcon} alt="" width={15} height={15} />
           Preview
-        </button>
+        </a>
         <button
           className={styles.publishButton}
           type="button"
@@ -45,7 +51,9 @@ export default function TopBar({
           {isPublishing ? "Publishing…" : "Publish portfolio"}
           <Image src={publishIcon} alt="" width={15} height={15} />
         </button>
-        <span className={styles.avatar} aria-label="Student avatar placeholder">AJ</span>
+        <span className={styles.avatar} data-testid="builder-avatar">
+          {user && <Avatar name={user.name} url={user.avatarUrl} size={36} />}
+        </span>
       </div>
     </header>
   );

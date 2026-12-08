@@ -125,11 +125,7 @@
   gap: 8px;
 }
 
-.themeButtons button {
-  cursor: not-allowed;
-}
-
-.themeButtons .selectedTheme {
+.themeButtons button[aria-pressed="true"] {
   border-color: var(--primary-black-100);
   color: var(--primary-black-100);
 }

@@ -5,6 +5,7 @@ import { useState } from "react";
 import PortfolioBuilderPage from "../../app/LMS/portfolio/page";
 import { publishPortfolio } from "serverActions/portfolio/publish";
 import { getPortfolioAvatar } from "serverActions/portfolio/getPortfolioAvatar";
+import { getPortfolioUser } from "serverActions/portfolio/getPortfolioUser";
 import ProjectsStep from "../../app/LMS/portfolio/steps/ProjectsStep";
 import type { PortfolioProject } from "../../types/portfolioTypes";
 
@@ -21,6 +22,10 @@ jest.mock("serverActions/portfolio/getPortfolioStudentId", () => ({
 
 jest.mock("serverActions/portfolio/getPortfolioAvatar", () => ({
   getPortfolioAvatar: jest.fn().mockResolvedValue(null),
+}));
+
+jest.mock("serverActions/portfolio/getPortfolioUser", () => ({
+  getPortfolioUser: jest.fn().mockResolvedValue({ name: "Anna Jónsdóttir", avatarUrl: null }),
 }));
 
 jest.mock("@vercel/blob/client", () => ({ upload: jest.fn() }));
@@ -270,7 +275,12 @@ describe("Portfolio Builder shell", () => {
     expect(screen.getByText("Dark, high contrast")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: /studio/i }));
     expect(screen.getByRole("radio", { name: /studio/i })).toBeChecked();
-    expect(screen.getByRole("button", { name: "Selected Studio" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Studio", pressed: true })).toBeInTheDocument();
+    // The theme buttons under the preview change the theme too, and the Theme step follows.
+    fireEvent.click(screen.getByRole("button", { name: "Editorial" }));
+    expect(screen.getByRole("button", { name: "Editorial", pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Studio", pressed: false })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /editorial/i })).toBeChecked();
     expect(screen.getByText("Step 3 of 4")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Contact" }));
@@ -317,7 +327,23 @@ describe("Portfolio Builder shell", () => {
     fireEvent.click(desktop);
     expect(desktop).toHaveAttribute("aria-pressed", "true");
     expect(container.querySelector('[data-device="desktop"]')).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Selected Minimal" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Minimal", pressed: true })).toBeInTheDocument();
+  });
+
+  test("shows the signed-in student's initials in the top bar", async () => {
+    render(<PortfolioBuilderPage />);
+    await screen.findByText("Not published yet");
+    const avatar = screen.getByTestId("builder-avatar");
+    await waitFor(() => expect(avatar).toHaveTextContent("AJ"));
+  });
+
+  test("shows the signed-in student's picture in the top bar", async () => {
+    (getPortfolioUser as jest.Mock).mockResolvedValueOnce({
+      name: "Anna Jónsdóttir",
+      avatarUrl: "https://example.com/anna.png",
+    });
+    render(<PortfolioBuilderPage />);
+    expect(await screen.findByAltText("Anna Jónsdóttir's picture")).toBeInTheDocument();
   });
 
   test("shows Not published yet when no portfolio exists", async () => {
@@ -346,6 +372,15 @@ describe("Portfolio Builder shell", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Start with your profile" }));
     expect(screen.getByRole("heading", { name: "Tell your story" })).toBeInTheDocument();
+  });
+
+  test("Preview opens the draft preview in a new tab", async () => {
+    render(<PortfolioBuilderPage />);
+    await screen.findByText("Not published yet");
+    const preview = screen.getByRole("link", { name: "Preview" });
+    expect(preview).toHaveAttribute("href", "/LMS/portfolio/preview");
+    expect(preview).toHaveAttribute("target", "_blank");
+    expect(preview).toHaveAttribute("rel", "noopener");
   });
 
   test("opens the publish dialog and publishes with the selected visibility", async () => {
