@@ -19,7 +19,7 @@ import {
   ProjectDragHandle,
   ProjectPlaceholder,
 } from "./Style";
-import type { DragEvent } from "react";
+import type { DragEvent, PointerEvent } from "react";
 
 // Same limit as the Gallery card.
 const MAX_DESCRIPTION_LENGTH = 150;
@@ -40,11 +40,17 @@ const shorten = (text: string): string =>
   `${text.slice(0, MAX_DESCRIPTION_LENGTH).replace(/\s+\S*$/, "")}…`;
 
 type Props = {
-    project: PortfolioProject;
+  project: PortfolioProject;
   onDragStartProject?: () => void;
   onDragEndProject?: () => void;
   onDragOverProject?: (event: DragEvent<HTMLElement>) => void;
   onDropProject?: () => void;
+
+  // Touchscreen dragging
+  onPointerDownProject?: (event: PointerEvent<HTMLElement>) => void;
+  onPointerMoveProject?: (event: PointerEvent<HTMLElement>) => void;
+  onPointerUpProject?: (event: PointerEvent<HTMLElement>) => void;
+  onPointerCancelProject?: (event: PointerEvent<HTMLElement>) => void;
 };
 
 /* Looks like the Gallery card, built from its styles, but shows only what a
@@ -55,6 +61,10 @@ export const ProjectCard = ({
   onDragEndProject,
   onDragOverProject,
   onDropProject,
+  onPointerDownProject,
+  onPointerMoveProject,
+  onPointerUpProject,
+  onPointerCancelProject,
 }: Props) => {
   const { title, description, imageUrl, technologies, liveUrl, githubUrl } = project;
   const hasBothLinks = Boolean(liveUrl && githubUrl);
@@ -64,6 +74,7 @@ export const ProjectCard = ({
 
   return (
     <ProjectCardContainer
+      data-reorder-id={onDragStartProject ? project.id : undefined}
       onDragOver={onDragOverProject}
       onDrop={onDropProject}
     >
@@ -86,6 +97,10 @@ export const ProjectCard = ({
               onDragStartProject();
             }}
             onDragEnd={onDragEndProject}
+            onPointerDown={onPointerDownProject}
+            onPointerMove={onPointerMoveProject}
+            onPointerUp={onPointerUpProject}
+            onPointerCancel={onPointerCancelProject}
             aria-label={`Drag ${title || "project"} to reorder`}
             title="Drag to reorder"
           >

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, type PointerEvent } from "react";
 import { ImageUploadField } from "UIcomponents/imageUpload/ImageUploadField";
 import styles from "./ProjectsStep.module.css";
 import type { PortfolioProject } from "types/portfolioTypes";
@@ -20,9 +20,16 @@ export default function ProjectsStep({
   removeProject,
   reorderProject,
 }: ProjectsStepProps) {
-  const { handleDragStart, handleDragOver, handleDrop, handleDragEnd } =
-  useDragAndDrop(reorderProject);
-  
+  const {
+  handleDragStart,
+  handleDragOver,
+  handleDrop,
+  handleDragEnd,
+  handlePointerDown,
+  handlePointerMove,
+  handlePointerUp,
+  handlePointerCancel,
+} = useDragAndDrop(reorderProject);
   return (
     <form className={styles.form} onSubmit={(e) => e.preventDefault()}>
       <div 
@@ -39,6 +46,10 @@ export default function ProjectsStep({
             handleDragStart={handleDragStart}
             handleDrop={handleDrop}
             handleDragEnd={handleDragEnd}
+            handlePointerDown={handlePointerDown}
+            handlePointerMove={handlePointerMove}
+            handlePointerUp={handlePointerUp}
+            handlePointerCancel={handlePointerCancel}
           />
         ))}
       </div>
@@ -69,6 +80,13 @@ type ProjectCardProps = {
   handleDragStart: (id: string) => void;
   handleDrop: (targetId: string) => void;
   handleDragEnd: () => void;
+  handlePointerDown: (
+    id: string,
+    event: PointerEvent<HTMLElement>
+  ) => void;
+  handlePointerMove: (event: PointerEvent<HTMLElement>) => void;
+  handlePointerUp: (event: PointerEvent<HTMLElement>) => void;
+  handlePointerCancel: (event: PointerEvent<HTMLElement>) => void;
 };
 
 function ProjectCard({
@@ -79,6 +97,10 @@ function ProjectCard({
   handleDragStart,
   handleDrop,
   handleDragEnd,
+  handlePointerDown,
+  handlePointerMove,
+  handlePointerUp,
+  handlePointerCancel,
 }: ProjectCardProps) {
   const [newTechnology, setNewTechnology] = useState("");
 
@@ -112,6 +134,7 @@ function ProjectCard({
   return (
     <div
       className={styles.projectCard}
+      data-reorder-id={project.id}
       onDrop={() => handleDrop(project.id)}
       onDragEnd={handleDragEnd}
     >
@@ -127,8 +150,14 @@ function ProjectCard({
             event.dataTransfer.effectAllowed = "move";
             handleDragStart(project.id);
           }}
-          aria-label={`Drag ${project.title || "project"} to reorder`}
-          title="Drag to reorder"
+           onDragEnd={handleDragEnd}
+           onPointerDown={(event) => handlePointerDown(project.id, event)}
+           onPointerMove={handlePointerMove}
+           onPointerUp={handlePointerUp}
+           onPointerCancel={handlePointerCancel}
+           style={{ touchAction: "none" }}
+           aria-label={`Drag ${project.title || "project"} to reorder`}
+           title="Drag to reorder"
         >
           ⋮⋮
         </button>

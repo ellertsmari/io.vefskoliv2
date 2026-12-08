@@ -409,7 +409,7 @@ export const ProjectDragHandle = styled.button`
   border-radius: 8px;
 
   cursor: grab;
-
+  touch-action: none;
   &:active {
     cursor: grabbing;
   }

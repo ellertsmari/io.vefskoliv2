@@ -24,6 +24,10 @@ export const Works = ({ projects, onReorderProjects }: Props) => {
     handleDragOver,
     handleDrop,
     handleDragEnd,
+    handlePointerDown,
+    handlePointerMove,
+    handlePointerUp,
+    handlePointerCancel,
   } = useDragAndDrop(onReorderProjects ?? (() => {}));
 
   // A portfolio without projects shows no empty section.
@@ -53,10 +57,25 @@ export const Works = ({ projects, onReorderProjects }: Props) => {
           ? () => handleDrop(project.id)
           : undefined
       }
+
+      onPointerDownProject={
+      onReorderProjects
+        ? (event) => handlePointerDown(project.id, event)
+        : undefined
+    }
+    onPointerMoveProject={
+      onReorderProjects ? handlePointerMove : undefined
+    }
+    onPointerUpProject={
+      onReorderProjects ? handlePointerUp : undefined
+    }
+    onPointerCancelProject={
+      onReorderProjects ? handlePointerCancel : undefined
+    }
     />
   ))}
 
-      </WorksGrid>
+    </WorksGrid>
     </WorksSection>
   );
 };
