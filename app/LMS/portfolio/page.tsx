@@ -45,6 +45,7 @@ export default function PortfolioBuilderPage() {
     updateProject,
     removeProject,
     updateContact,
+    reorderProject,
     isPublishing,
     publishDraftResult,
     slug,
@@ -87,19 +88,23 @@ export default function PortfolioBuilderPage() {
             addProject={addProject}
             updateProject={updateProject}
             removeProject={removeProject}
+            reorderProject={reorderProject}
             updateContact={updateContact}
             contactReady={isLoaded && !error}
           />
         )}
+
         {isLoaded && !error ? (
           <Preview
             draft={draft}
             setTheme={setTheme}
+            reorderProject={reorderProject}
             onStart={() => setActiveStep("profile")}
           />
         ) : (
           <p role="status">{error || "Loading preview..."}</p>
         )}
+
       </div>
 
       <PublishDialog

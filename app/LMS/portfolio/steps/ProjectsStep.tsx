@@ -1,14 +1,16 @@
 "use client";
-import { useState } from "react";
+import { useState, type PointerEvent } from "react";
 import { ImageUploadField } from "UIcomponents/imageUpload/ImageUploadField";
 import styles from "./ProjectsStep.module.css";
 import type { PortfolioProject } from "types/portfolioTypes";
+import { useDragAndDrop } from "../../../utils/dragAndDrop/useDragAndDrop";
 
 type ProjectsStepProps = {
   projects: PortfolioProject[];
   addProject: () => void;
   updateProject: (id: string, changes: Partial<PortfolioProject>) => void;
   removeProject: (id: string) => void;
+  reorderProject: (draggedId: string, targetId: string) => void;
 };
 
 export default function ProjectsStep({
@@ -16,10 +18,24 @@ export default function ProjectsStep({
   addProject,
   updateProject: updateDraftProject,
   removeProject,
+  reorderProject,
 }: ProjectsStepProps) {
+  const {
+  handleDragStart,
+  handleDragOver,
+  handleDrop,
+  handleDragEnd,
+  handlePointerDown,
+  handlePointerMove,
+  handlePointerUp,
+  handlePointerCancel,
+} = useDragAndDrop(reorderProject);
   return (
     <form className={styles.form} onSubmit={(e) => e.preventDefault()}>
-      <div className={styles.projectsList}>
+      <div 
+      className={styles.projectsList}
+      onDragOver={handleDragOver}
+      >
         {projects.map((project, index) => (
           <ProjectCard
             key={project.id}
@@ -27,6 +43,13 @@ export default function ProjectsStep({
             index={index}
             updateProject={updateDraftProject}
             removeProject={removeProject}
+            handleDragStart={handleDragStart}
+            handleDrop={handleDrop}
+            handleDragEnd={handleDragEnd}
+            handlePointerDown={handlePointerDown}
+            handlePointerMove={handlePointerMove}
+            handlePointerUp={handlePointerUp}
+            handlePointerCancel={handlePointerCancel}
           />
         ))}
       </div>
@@ -54,6 +77,16 @@ type ProjectCardProps = {
   index: number;
   updateProject: ProjectsStepProps["updateProject"];
   removeProject: ProjectsStepProps["removeProject"];
+  handleDragStart: (id: string) => void;
+  handleDrop: (targetId: string) => void;
+  handleDragEnd: () => void;
+  handlePointerDown: (
+    id: string,
+    event: PointerEvent<HTMLElement>
+  ) => void;
+  handlePointerMove: (event: PointerEvent<HTMLElement>) => void;
+  handlePointerUp: (event: PointerEvent<HTMLElement>) => void;
+  handlePointerCancel: (event: PointerEvent<HTMLElement>) => void;
 };
 
 function ProjectCard({
@@ -61,6 +94,13 @@ function ProjectCard({
   index,
   updateProject: updateDraftProject,
   removeProject,
+  handleDragStart,
+  handleDrop,
+  handleDragEnd,
+  handlePointerDown,
+  handlePointerMove,
+  handlePointerUp,
+  handlePointerCancel,
 }: ProjectCardProps) {
   const [newTechnology, setNewTechnology] = useState("");
 
@@ -92,11 +132,35 @@ function ProjectCard({
   };
 
   return (
-    <div className={styles.projectCard}>
+    <div
+      className={styles.projectCard}
+      data-reorder-id={project.id}
+      onDrop={() => handleDrop(project.id)}
+      onDragEnd={handleDragEnd}
+    >
       <div className={styles.projectHeader}>
         <span className={styles.projectNumber}>
           {String(index + 1).padStart(2, "0")}
         </span>
+        <button
+          type="button"
+          draggable={true}
+          onDragStart={(event) => {
+            event.dataTransfer.setData("text/plain", project.id);
+            event.dataTransfer.effectAllowed = "move";
+            handleDragStart(project.id);
+          }}
+           onDragEnd={handleDragEnd}
+           onPointerDown={(event) => handlePointerDown(project.id, event)}
+           onPointerMove={handlePointerMove}
+           onPointerUp={handlePointerUp}
+           onPointerCancel={handlePointerCancel}
+           style={{ touchAction: "none" }}
+           aria-label={`Drag ${project.title || "project"} to reorder`}
+           title="Drag to reorder"
+        >
+          ⋮⋮
+        </button>
         <button
           type="button"
           onClick={() => removeProject(project.id)}
@@ -175,7 +239,7 @@ function ProjectCard({
 
       <div className={styles.twoColumns}>
         <label className={styles.field}>
-          <span>Live link (optional)</span>
+          <span>Live URL</span>
           <input
             type="url"
             value={project.liveUrl ?? ""}
@@ -184,7 +248,7 @@ function ProjectCard({
           />
         </label>
         <label className={styles.field}>
-          <span>GitHub link (optional)</span>
+          <span>GitHub link</span>
           <input
             type="url"
             value={project.githubUrl ?? ""}

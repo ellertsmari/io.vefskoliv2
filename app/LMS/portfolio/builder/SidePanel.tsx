@@ -21,6 +21,7 @@ type SidePanelProps = ProfileProps & {
   addProject: () => void;
   updateProject: (id: string, changes: Partial<PortfolioProject>) => void;
   removeProject: (id: string) => void;
+  reorderProject: (draggedId: string, targetId: string) => void;
 };
 
 // The form fields for each step belong to their own GitHub tasks.
@@ -32,6 +33,7 @@ export default function SidePanel({
   addProject,
   updateProject,
   removeProject,
+  reorderProject,
   updateContact,
   contactReady,
   ...profileProps
@@ -54,6 +56,7 @@ export default function SidePanel({
         addProject={addProject}
         updateProject={updateProject}
         removeProject={removeProject}
+        reorderProject={reorderProject}
       />
     );
     title = "Choose your best work";

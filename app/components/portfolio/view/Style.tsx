@@ -386,10 +386,39 @@ export const WorksGrid = styled.div<{ $columns: 1 | 2 | 3 }>`
 
 /* The Gallery card with the theme's card colours. */
 export const ProjectCardContainer = styled(GalleryItemContainer)`
+  position: relative;
   background: var(--portfolio-surface);
   color: var(--portfolio-surface-text);
 `;
+export const ProjectDragHandle = styled.button`
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
 
+  display: grid;
+  place-items: center;
+
+  width: 36px;
+  height: 36px;
+  padding: 0;
+
+  background: white;
+  color: #242424;
+  border: 1px solid #d5d5d5;
+  border-radius: 8px;
+
+  cursor: grab;
+  touch-action: none;
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #242424;
+    outline-offset: 2px;
+  }
+`;
 /* The Gallery image box has a fixed height, which looks flat in a wide
    two-column card. Here it keeps a 16:10 shape at any width. */
 export const ProjectImage = styled(GalleryItemImage)`

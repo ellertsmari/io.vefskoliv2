@@ -7,9 +7,11 @@ import type { LocalDraft, PortfolioTheme, PublicPortfolio } from "types/portfoli
 import styles from "./Preview.module.css";
 import EmptyState from "./EmptyState";
 
+
 type PreviewProps = {
   draft: LocalDraft;
   setTheme: (theme: PortfolioTheme) => void;
+  reorderProject?: (draggedId: string, targetId: string) => void;
   onStart?: () => void;
 };
 
@@ -17,6 +19,7 @@ const THEMES = ["minimal", "editorial", "studio"] as const satisfies readonly Po
 
 const isDraftEmpty = (draft: LocalDraft) => {
   const { profile, availability, projects, contact } = draft.content;
+
   return (
     !profile.name.trim() &&
     !profile.headline.trim() &&
@@ -35,7 +38,8 @@ const isDraftEmpty = (draft: LocalDraft) => {
   );
 };
 
-export default function Preview({ draft, setTheme, onStart }: PreviewProps) {
+export default function Preview({ draft, setTheme, onStart, reorderProject, }: PreviewProps) {
+
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [showExample, setShowExample] = useState(false);
   // The example keeps the student's theme and accent, so a theme can be judged on a full page.
@@ -80,16 +84,22 @@ export default function Preview({ draft, setTheme, onStart }: PreviewProps) {
           </button>
         </div>
       </div>
-
       <div className={styles.previewBody}>
-        <div className={device === "mobile" ? styles.mobile : styles.desktop} data-device={device}>
+        <div
+          className={device === "mobile" ? styles.mobile : styles.desktop}
+          data-device={device}
+        >
           {!showExample && isDraftEmpty(draft) ? (
             <EmptyState onStart={onStart} />
           ) : (
-            <PortfolioView portfolio={previewPortfolio} />
+            <PortfolioView
+              portfolio={previewPortfolio}
+              onReorderProjects={showExample ? undefined : reorderProject}
+            />
           )}
         </div>
       </div>
+
 
       {/* A shortcut to the Theme step: switch themes while looking at the whole page. */}
       <div className={styles.themeBar}>
@@ -110,3 +120,4 @@ export default function Preview({ draft, setTheme, onStart }: PreviewProps) {
     </section>
   );
 }
+

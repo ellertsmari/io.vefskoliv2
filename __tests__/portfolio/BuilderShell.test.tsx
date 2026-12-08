@@ -222,6 +222,7 @@ describe("Portfolio Builder shell", () => {
           removeProject={(id) =>
             setProjects((current) => current.filter((project) => project.id !== id))
           }
+          reorderProject={jest.fn()}
         />
       );
     }

@@ -8,6 +8,8 @@ import { getPortfolioAvatar } from "serverActions/portfolio/getPortfolioAvatar";
 import { getPortfolioStudentId } from "serverActions/portfolio/getPortfolioStudentId";
 import { publishPortfolio } from "serverActions/portfolio/publish";
 import { failure, type ActionResult } from "utils/errors";
+import { reorderItems } from "../../../utils/dragAndDrop/reorderItems";
+
 const STORAGE_KEY = "portfolio-draft";
 
 function slugFromName(name: string): string {
@@ -300,6 +302,24 @@ export function useDraft() {
       },
     }));
   };
+  
+  // Reorder portfolio projects
+  const reorderProject = (draggedId: string, targetId: string) => {
+    setHasLocalChanges(true);
+
+    setDraft((previous) => ({
+      ...previous,
+      savedAt: new Date().toISOString(),
+      content: {
+        ...previous.content,
+        projects: reorderItems(
+          previous.content.projects,
+          draggedId,
+          targetId
+        ),
+      },
+    }));
+  };
 
   // 6. Update contact information
   const updateContact = (
@@ -457,6 +477,7 @@ export function useDraft() {
     addProject,
     updateProject,
     removeProject,
+    reorderProject,
     updateContact,
     setTheme,
     setAccentColor,

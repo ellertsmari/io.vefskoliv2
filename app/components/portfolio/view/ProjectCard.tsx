@@ -16,8 +16,10 @@ import {
   DescriptionPopover,
   ProjectCardContainer,
   ProjectImage,
+  ProjectDragHandle,
   ProjectPlaceholder,
 } from "./Style";
+import type { DragEvent, PointerEvent } from "react";
 
 // Same limit as the Gallery card.
 const MAX_DESCRIPTION_LENGTH = 150;
@@ -39,11 +41,31 @@ const shorten = (text: string): string =>
 
 type Props = {
   project: PortfolioProject;
+  onDragStartProject?: () => void;
+  onDragEndProject?: () => void;
+  onDragOverProject?: (event: DragEvent<HTMLElement>) => void;
+  onDropProject?: () => void;
+
+  // Touchscreen dragging
+  onPointerDownProject?: (event: PointerEvent<HTMLElement>) => void;
+  onPointerMoveProject?: (event: PointerEvent<HTMLElement>) => void;
+  onPointerUpProject?: (event: PointerEvent<HTMLElement>) => void;
+  onPointerCancelProject?: (event: PointerEvent<HTMLElement>) => void;
 };
 
 /* Looks like the Gallery card, built from its styles, but shows only what a
    portfolio project has: no module, author or recommendation stars. */
-export const ProjectCard = ({ project }: Props) => {
+export const ProjectCard = ({ 
+  project,
+  onDragStartProject,
+  onDragEndProject,
+  onDragOverProject,
+  onDropProject,
+  onPointerDownProject,
+  onPointerMoveProject,
+  onPointerUpProject,
+  onPointerCancelProject,
+}: Props) => {
   const { title, description, imageUrl, technologies, liveUrl, githubUrl } = project;
   const hasBothLinks = Boolean(liveUrl && githubUrl);
   const isLong = description.length > MAX_DESCRIPTION_LENGTH;
@@ -51,7 +73,11 @@ export const ProjectCard = ({ project }: Props) => {
   const hiddenTechnologies = technologies.slice(MAX_VISIBLE_TECHNOLOGIES);
 
   return (
-    <ProjectCardContainer>
+    <ProjectCardContainer
+      data-reorder-id={onDragStartProject ? project.id : undefined}
+      onDragOver={onDragOverProject}
+      onDrop={onDropProject}
+    >
       {imageUrl ? (
         <ProjectImage>
           {/* eslint-disable-next-line @next/next/no-img-element -- students host project images anywhere */}
@@ -61,6 +87,26 @@ export const ProjectCard = ({ project }: Props) => {
         <ProjectPlaceholder aria-hidden="true">[ Project image ]</ProjectPlaceholder>
       )}
       <GalleryItemContent>
+       {onDragStartProject && (
+          <ProjectDragHandle
+            type="button"
+            draggable={true}
+            onDragStart={(event) => {
+              event.dataTransfer.setData("text/plain", project.id);
+              event.dataTransfer.effectAllowed = "move";
+              onDragStartProject();
+            }}
+            onDragEnd={onDragEndProject}
+            onPointerDown={onPointerDownProject}
+            onPointerMove={onPointerMoveProject}
+            onPointerUp={onPointerUpProject}
+            onPointerCancel={onPointerCancelProject}
+            aria-label={`Drag ${title || "project"} to reorder`}
+            title="Drag to reorder"
+          >
+            ⋮⋮
+          </ProjectDragHandle>
+        )}
         <GalleryItemTitle>{title}</GalleryItemTitle>
         {isLong ? (
           // Like the "+N" tags in the Gallery: the full text pops up on hover,
