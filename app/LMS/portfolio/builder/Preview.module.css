@@ -4,6 +4,7 @@
   flex-direction: column;
   min-width: 0;
   background: var(--primary-black-5);
+  min-height: 0;
 }
 
 .toolbar {
@@ -81,7 +82,8 @@
   justify-content: center;
   align-items: flex-start;
   min-width: 0;
-  overflow-x: auto;
+  overflow: auto;
+  min-height: 0;
   padding: 28px 16px;
 }
 

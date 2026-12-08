@@ -3,20 +3,22 @@
   width: 100%;
   min-width: 0;
   background: var(--primary-white);
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
 }
 
 .workspace {
   display: flex;
-  min-height: 740px;
-}
-
-@media (max-width: 950px) {
-  .workspace {
-    min-height: 600px;
-  }
+  flex: 1;
+  min-height: 0;
 }
 
 @media (max-width: 700px) {
+  .builder {
+    height: auto;
+  }
+
   .workspace {
     flex-direction: column;
   }
