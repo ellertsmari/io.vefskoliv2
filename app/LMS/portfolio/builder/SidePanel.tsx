@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import styles from "./SidePanel.module.css";
 import { PORTFOLIO_STEPS, type PortfolioStepId } from "./steps";
 import ProfileStep, { type ProfileProps } from "../steps/ProfileStep";
@@ -22,6 +23,9 @@ type SidePanelProps = ProfileProps & {
   updateProject: (id: string, changes: Partial<PortfolioProject>) => void;
   removeProject: (id: string) => void;
   reorderProject: (draggedId: string, targetId: string) => void;
+  onStepChange: (step: PortfolioStepId) => void;
+  onPublish: () => void;
+  publishDisabled: boolean;
 };
 
 // The form fields for each step belong to their own GitHub tasks.
@@ -36,10 +40,27 @@ export default function SidePanel({
   reorderProject,
   updateContact,
   contactReady,
+  onStepChange,
+  onPublish,
+  publishDisabled,
   ...profileProps
 }: SidePanelProps) {
   const stepNumber = PORTFOLIO_STEPS.findIndex((step) => step.id === activeStep) + 1;
   const stepName = PORTFOLIO_STEPS[stepNumber - 1].label;
+  const nextStep = PORTFOLIO_STEPS[stepNumber];
+  const panelRef = useRef<HTMLElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // "Next" brings the new step's top into view and moves focus to its heading,
+  // so screen readers announce it. The heading stays the same element.
+  const goToStep = (step: PortfolioStepId) => {
+    onStepChange(step);
+    if (panelRef.current) {
+      panelRef.current.scrollTop = 0; // when the panel has its own scroll
+      panelRef.current.scrollIntoView({ block: "start" }); // when the page scrolls
+    }
+    headingRef.current?.focus({ preventScroll: true });
+  };
 
   let stepContent;
   let title;
@@ -78,7 +99,7 @@ export default function SidePanel({
   }
 
   return (
-    <section className={styles.panel} aria-label="Portfolio step settings">
+    <section ref={panelRef} className={styles.panel} aria-label="Portfolio step settings">
       <div className={styles.panelTitle}>PORTFOLIO BUILDER</div>
       <div className={styles.content}>
         <div className={styles.stepInfo}>
@@ -88,7 +109,7 @@ export default function SidePanel({
           </span>
           <span className={styles.badge}>Step {stepNumber} of 4</span>
         </div>
-        <h1 className={styles.heading}>{title}</h1>
+        <h1 ref={headingRef} tabIndex={-1} className={styles.heading}>{title}</h1>
         <p className={styles.description}>{description}</p>
         {activeStep === "profile" && (
           <div className={styles.welcome}>
@@ -100,6 +121,26 @@ export default function SidePanel({
           </div>
         )}
         <div className={styles.placeholder}>{stepContent}</div>
+        <div className={styles.stepFooter}>
+          {nextStep ? (
+            <button
+              type="button"
+              className={styles.nextButton}
+              onClick={() => goToStep(nextStep.id)}
+            >
+              Next: {nextStep.label}
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={styles.nextButton}
+              onClick={onPublish}
+              disabled={publishDisabled}
+            >
+              Publish portfolio
+            </button>
+          )}
+        </div>
       </div>
     </section>
   );

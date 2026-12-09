@@ -4,6 +4,7 @@
   width: 316px;
   border-right: 1px solid var(--primary-black-10);
   background: var(--primary-white);
+  overflow-y: auto;
 }
 
 .panelTitle {
@@ -52,6 +53,11 @@
   letter-spacing: -0.78px;
 }
 
+/* Focused by the Next button; the outline would only flash around the title. */
+.heading:focus {
+  outline: none;
+}
+
 .description {
   margin: 0 0 8px;
   color: var(--primary-black-60);
@@ -92,6 +98,37 @@
   line-height: 1.5;
 }
 
+.stepFooter {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--primary-black-10);
+}
+
+.nextButton {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--primary-black-100);
+  border-radius: var(--radius-md);
+  background: var(--primary-black-100);
+  color: var(--primary-white);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nextButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.nextButton:focus-visible {
+  outline: 2px solid var(--primary-black-100);
+  outline-offset: 2px;
+}
+
 @media (max-width: 950px) {
   .panel {
     flex-basis: 316px;
@@ -104,5 +141,6 @@
     width: 100%;
     border-right: 0;
     border-bottom: 1px solid var(--primary-black-10);
+    overflow-y: visible;
   }
 }
