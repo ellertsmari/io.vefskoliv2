@@ -138,6 +138,50 @@ describe("publishPortfolio", () => {
     await expect(Portfolio.countDocuments()).resolves.toBe(0);
   });
 
+  it("publishes when the optional text fields are empty", async () => {
+    const student = await createDummyUser();
+    (auth as jest.Mock).mockResolvedValue({
+      user: { id: student._id.toString() },
+    });
+
+    const result = await publishPortfolio({
+      ...publishInput("anna-empty"),
+      content: {
+        ...mockPortfolioContent,
+        profile: { ...mockPortfolioContent.profile, tagline: "" },
+        availability: {
+          ...mockPortfolioContent.availability,
+          openToInternships: false,
+          lookingFor: "",
+        },
+        projects: [{ ...mockPortfolioContent.projects[0], description: "" }],
+      },
+    });
+
+    expect(result.success).toBe(true);
+  });
+
+  it("explains which required field is empty and does not save", async () => {
+    const student = await createDummyUser();
+    (auth as jest.Mock).mockResolvedValue({
+      user: { id: student._id.toString() },
+    });
+
+    const result = await publishPortfolio({
+      ...publishInput("anna-no-name"),
+      content: {
+        ...mockPortfolioContent,
+        profile: { ...mockPortfolioContent.profile, name: "  " },
+      },
+    });
+
+     expect(result).toMatchObject({
+      success: false,
+      errors: { content: ["Add your name in the Profile step."] },
+    });
+    await expect(Portfolio.countDocuments()).resolves.toBe(0);
+  });
+
   it("saves the portfolio and returns serializable dates", async () => {
     const student = await createDummyUser();
     (auth as jest.Mock).mockResolvedValue({

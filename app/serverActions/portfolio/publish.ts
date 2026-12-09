@@ -18,8 +18,8 @@ import type { MyPortfolioData } from "serverActions/portfolio/getMyPortfolio";
 
 const portfolioContentSchema = z.object({
   profile: z.object({
-    name: z.string(),
-    headline: z.string(),
+    name: z.string().trim().min(1, { message: "Add your name in the Profile step." }),
+    headline: z.string().trim().min(1, { message: "Add your role / headline in the Profile step." }),
     tagline: z.string(),
     about: z.string(),
     photoUrl: z.string().nullable(),
@@ -35,7 +35,7 @@ const portfolioContentSchema = z.object({
   projects: z.array(
     z.object({
       id: z.string(),
-      title: z.string(),
+      title: z.string().trim().min(1, { message: "Every project needs a title (Projects step)." }),
       description: z.string(),
       imageUrl: z.string().nullable(),
       technologies: z.array(z.string()),
