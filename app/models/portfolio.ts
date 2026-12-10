@@ -17,7 +17,7 @@ const profileSchema = new Schema(
 
     tagline: {
       type: Schema.Types.String,
-      required: true,
+      default: "",
     },
 
     about: {
@@ -64,7 +64,7 @@ const availabilitySchema = new Schema(
 
     lookingFor: {
       type: Schema.Types.String,
-      required: true,
+      default: "",
     },
   },
   { _id: false }
@@ -85,7 +85,7 @@ const projectSchema = new Schema(
 
     description: {
       type: Schema.Types.String,
-      required: true,
+      default: "",
     },
 
     imageUrl: {
