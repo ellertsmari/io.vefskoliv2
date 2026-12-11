@@ -86,7 +86,7 @@ describe("getMyPortfolio", () => {
       "2026-11-05T12:00:00.000Z"
     );
 
-    const portfolio = await Portfolio.create({      studentId: student._id,
+    const portfolio = await Portfolio.create({      
       studentId: student._id,
       slug: "anna-jonsdottir",
       visibility: "public",
