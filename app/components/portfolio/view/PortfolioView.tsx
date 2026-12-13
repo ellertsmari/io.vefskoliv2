@@ -14,9 +14,11 @@ import { portfolioMono, portfolioSans, portfolioSerif } from "./fonts";
 type Props = {
   portfolio: PublicPortfolio;
   onReorderProjects?: (draggedId: string, targetId: string) => void;
+  /* Only the public page passes it; the builder preview has no public link yet. */
+  sharePath?: string;
 };
 
-export const PortfolioView = ({ portfolio, onReorderProjects }: Props) => {
+export const PortfolioView = ({ portfolio, sharePath, onReorderProjects }: Props) => {
   const [activeTab, setActiveTab] = useState<PortfolioTab>("work");
   const scrollToContact = () => {
     document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
@@ -52,7 +54,7 @@ export const PortfolioView = ({ portfolio, onReorderProjects }: Props) => {
           )}
         </Container>
       </Main>
-      <Footer portfolio={portfolio} />
+      <Footer portfolio={portfolio} sharePath={sharePath} />
     </Page>
   );
 };
