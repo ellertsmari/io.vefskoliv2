@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FiMonitor, FiSmartphone } from "react-icons/fi";
 import { PortfolioView } from "app/components/portfolio/view/PortfolioView";
 import { mockPublicPortfolio } from "utils/portfolio/mockPortfolio";
 import type { LocalDraft, PortfolioTheme, PublicPortfolio } from "types/portfolioTypes";
@@ -68,19 +69,24 @@ export default function Preview({ draft, setTheme, onStart, reorderProject, }: P
           </button>
         </div>
         <div className={styles.devices} role="group" aria-label="Preview device options">
+          {/* Icons like the Figma toolbar; aria-label keeps the names for screen readers and tests. */}
           <button
             type="button"
             aria-pressed={device === "desktop"}
+            aria-label="Desktop"
+            title="Desktop"
             onClick={() => setDevice("desktop")}
           >
-            Desktop
+            <FiMonitor aria-hidden="true" />
           </button>
           <button
             type="button"
             aria-pressed={device === "mobile"}
+            aria-label="Mobile"
+            title="Mobile"
             onClick={() => setDevice("mobile")}
           >
-            Mobile
+            <FiSmartphone aria-hidden="true" />
           </button>
         </div>
       </div>
