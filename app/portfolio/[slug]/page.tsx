@@ -48,5 +48,5 @@ export default async function PublicPortfolioPage({ params }: { params: Params }
   // An unknown address, or someone else's hidden portfolio.
   if (!portfolio) notFound();
 
-  return <PortfolioView portfolio={portfolio} />;
+  return <PortfolioView portfolio={portfolio} sharePath={`/portfolio/${slug.toLowerCase()}`} />;
 }

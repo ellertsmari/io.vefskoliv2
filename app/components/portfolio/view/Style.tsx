@@ -713,10 +713,39 @@ export const FooterLink = styled.a<{ $primary?: boolean }>`
 `;
 
 export const FooterBottom = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
   margin-top: 40px;
   padding-top: 32px;
   border-top: 1px solid color-mix(in srgb, var(--portfolio-footer-text) 40%, transparent);
   font-size: var(--text-xs);
   font-family: var(--portfolio-mono), monospace;
   color: color-mix(in srgb, var(--portfolio-footer-text) 70%, transparent);
+`;
+
+/* The pill from the design: "Copy portfolio link" next to "Portfolio made with…". */
+export const CopyLinkButton = styled.button`
+  min-height: 40px;
+  min-width: 180px; /* the same width for "Link copied!", so the button doesn't jump */
+  padding: 0 18px;
+  border: 1px solid color-mix(in srgb, var(--portfolio-footer-text) 40%, transparent);
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--portfolio-footer-text);
+  font: inherit;
+  cursor: pointer;
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--portfolio-footer-text);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--portfolio-footer-text);
+    outline-offset: 2px;
+  }
 `;

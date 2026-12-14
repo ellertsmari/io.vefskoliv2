@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { FiMonitor, FiSmartphone } from "react-icons/fi";
 import { PortfolioView } from "app/components/portfolio/view/PortfolioView";
 import { getMyGuideReturns } from "serverActions/portfolio/getMyGuideReturns";
 import type { StudentGuideReturn } from "serverActions/portfolio/guideReturns";
@@ -144,19 +145,24 @@ export default function Preview({
           </button>
         </div>
         <div className={styles.devices} role="group" aria-label="Preview device options">
+          {/* Icons like the Figma toolbar; aria-label keeps the names for screen readers and tests. */}
           <button
             type="button"
             aria-pressed={device === "desktop"}
+            aria-label="Desktop"
+            title="Desktop"
             onClick={() => setDevice("desktop")}
           >
-            Desktop
+            <FiMonitor aria-hidden="true" />
           </button>
           <button
             type="button"
             aria-pressed={device === "mobile"}
+            aria-label="Mobile"
+            title="Mobile"
             onClick={() => setDevice("mobile")}
           >
-            Mobile
+            <FiSmartphone aria-hidden="true" />
           </button>
         </div>
       </div>
