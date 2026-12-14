@@ -286,6 +286,21 @@ describe("PortfolioView", () => {
       expect(card("Other")).toHaveTextContent("Blender");
     });
 
+    it("groups different spellings of a skill and shows them as the student wrote them", () => {
+      openAbout(
+        withProfile({
+          skills: ["HTML5", "Tailwind CSS", "React.js", "Next.js", "Adobe Photoshop", "UI/UX", "Blender"],
+        })
+      );
+
+      const card = (title: string) =>
+        screen.getByRole("heading", { level: 3, name: title }).nextElementSibling;
+      expect(card("Core Frontend")).toHaveTextContent("HTML5, Tailwind CSS");
+      expect(card("Frameworks")).toHaveTextContent("React.js, Next.js");
+      expect(card("Tools & Design")).toHaveTextContent("Adobe Photoshop, UI/UX");
+      expect(card("Other")).toHaveTextContent("Blender");
+    });
+
     it("leaves out empty skill groups", () => {
       openAbout(withProfile({ skills: ["React"] }));
 

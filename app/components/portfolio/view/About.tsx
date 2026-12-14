@@ -15,16 +15,41 @@ import {
     SkillsHeading,
 } from "./Style";
 
+/* Turns a skill into a simple key, so different spellings match:
+   "React.js" → "react", "HTML5" → "html", "Photoshop CC" → "photoshop".
+   Only used for grouping; the page shows the skill as written. */
+const normalize = (skill: string): string => {
+    const key = skill
+        .toLowerCase()
+        .replace(/[^a-z0-9#+]/g, "")
+        .replace(/(cc|\d+)$/, "");
+    return key.length > 2 ? key.replace(/js$/, "") : key;
+};
+
+// Keys as normalize() makes them: no dots, spaces or versions ("next.js" → "next").
 const SKILL_GROUPS = [
-    { title: "Core Frontend", skills: ["html", "css", "javascript", "typescript", "sass", "scss", "tailwind"] },
-    { title: "Frameworks", skills: ["react", "next.js", "nextjs", "vue", "angular", "svelte", "node.js", "nodejs", "express"] },
-    { title: "Tools & Design", skills: ["git", "github", "figma", "ui/ux", "adobe photoshop", "photoshop", "illustrator", "vs code", "jest"] },
-]
+    {
+        title: "Core Frontend",
+        skills: ["html", "css", "javascript", "js", "typescript", "ts", "sass", "scss", "tailwind", "tailwindcss", "bootstrap"],
+    },
+    {
+        title: "Frameworks",
+        skills: ["react", "reactnative", "next", "vue", "nuxt", "angular", "svelte", "redux", "jquery", "three", "node", "express"],
+    },
+    {
+        title: "Tools & Design",
+        skills: [
+            "git", "github", "gitlab", "vscode", "npm", "yarn", "vite", "webpack", "jest", "vercel",
+            "figma", "photoshop", "adobephotoshop", "illustrator", "adobeillustrator", "xd", "adobexd", "canva",
+            "ui", "ux", "uiux", "uidesign", "uxdesign", "wordpress",
+        ],
+    },
+];
 
 const groupSkills = (skills: string[]) => {
     const groups = SKILL_GROUPS.map((group) => ({
         title: group.title,
-        items: skills.filter((skill) => group.skills.includes(skill.trim().toLowerCase())),
+        items: skills.filter((skill) => group.skills.includes(normalize(skill))),
     }));
     const known = groups.flatMap((group) => group.items);
     const other = skills.filter((skill) => !known.includes(skill));
