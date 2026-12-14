@@ -20,6 +20,7 @@ export type PortfolioProject = {
   // Optional project links
   liveUrl?: string;
   githubUrl?: string;
+  figmaUrl?: string;
 };
 
 /**
@@ -99,4 +100,3 @@ export type Portfolio = {
 export type PublicPortfolio = {
   content: PortfolioContent;
 };
-

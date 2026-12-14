@@ -6,6 +6,7 @@ import { z, ZodError } from "zod";
 import { Portfolio } from "models/portfolio";
 import type { PortfolioContent } from "types/portfolioTypes";
 import { optionalUrl } from "serverActions/groups/optionalUrl";
+import { isValidProjectLink } from "utils/portfolio/projectLink";
 import {
   type ActionResult,
   ErrorMessages,
@@ -41,6 +42,7 @@ const portfolioContentSchema = z.object({
       technologies: z.array(z.string()),
       liveUrl: z.string().optional(),
       githubUrl: z.string().optional(),
+      figmaUrl: z.string().optional(),
     })
   ),
   contact: z.object({
@@ -141,6 +143,7 @@ export async function publishPortfolio(
     label: string;
     link: string;
     setValue: (value: string) => void;
+    projectLink?: boolean;
   }> = [];
 
   if (typeof content.profile.photoUrl === "string") {
@@ -171,6 +174,7 @@ export async function publishPortfolio(
         field: `content.projects[${index}].liveUrl`,
         label: `Project ${index + 1}: the live link`,
         link: project.liveUrl,
+        projectLink: true,
         setValue: (value) => {
           project.liveUrl = value;
         },
@@ -182,8 +186,21 @@ export async function publishPortfolio(
         field: `content.projects[${index}].githubUrl`,
         label: `Project ${index + 1}: the GitHub link`,
         link: project.githubUrl,
+        projectLink: true,
         setValue: (value) => {
           project.githubUrl = value;
+        },
+      });
+    }
+
+    if (typeof project.figmaUrl === "string") {
+      linksToValidate.push({
+        field: `content.projects[${index}].figmaUrl`,
+        label: `Project ${index + 1}: the Figma link`,
+        link: project.figmaUrl,
+        projectLink: true,
+        setValue: (value) => {
+          project.figmaUrl = value;
         },
       });
     }
@@ -222,11 +239,19 @@ export async function publishPortfolio(
     });
   }
 
-  const invalidLinks: Array<{ field: string; label: string }> = [];
-  for (const { field, label, link, setValue } of linksToValidate) {
+  const invalidLinks: Array<{ field: string; message: string }> = [];
+  for (const { field, label, link, setValue, projectLink } of linksToValidate) {
     const parsedLink = optionalUrl.safeParse(link);
     if (!parsedLink.success) {
-      invalidLinks.push({ field, label });
+      invalidLinks.push({
+        field,
+        message: `${label} must start with http:// or https://.`,
+      });
+    } else if (projectLink && !isValidProjectLink(parsedLink.data)) {
+      invalidLinks.push({
+        field,
+        message: `${label} must be a valid http:// or https:// link.`,
+      });
     } else {
       setValue(parsedLink.data);
     }
@@ -235,10 +260,10 @@ export async function publishPortfolio(
   if (invalidLinks.length > 0) {
     return invalidInput(
       new ZodError(
-        invalidLinks.map(({ field, label }) => ({
+        invalidLinks.map(({ field, message }) => ({
           code: z.ZodIssueCode.custom,
           path: [field],
-          message: `${label} must start with http:// or https://.`,
+          message,
         }))
       )
     );

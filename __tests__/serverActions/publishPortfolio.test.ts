@@ -99,6 +99,7 @@ describe("publishPortfolio", () => {
           imageUrl: "data:image/svg+xml,<svg>",
           liveUrl: "ftp://example.com",
           githubUrl: "ftp://github.com/student/project",
+          figmaUrl: "javascript:alert(1)",
         },
         ...mockPortfolioContent.projects.slice(1),
       ],
@@ -130,6 +131,9 @@ describe("publishPortfolio", () => {
         "content.projects[0].githubUrl": [
           "Project 1: the GitHub link must start with http:// or https://.",
         ],
+        "content.projects[0].figmaUrl": [
+          "Project 1: the Figma link must start with http:// or https://.",
+        ],
         "content.contact.linkedinUrl": [
           "Contact: the LinkedIn link must start with http:// or https://.",
         ],
@@ -142,6 +146,36 @@ describe("publishPortfolio", () => {
       },
     });
 
+    await expect(Portfolio.countDocuments()).resolves.toBe(0);
+  });
+
+  it("rejects malformed project URLs even when they start with https", async () => {
+    const student = await createDummyUser();
+    (auth as jest.Mock).mockResolvedValue({
+      user: { id: student._id.toString() },
+    });
+
+    const result = await publishPortfolio({
+      ...publishInput("malformed-links"),
+      content: {
+        ...mockPortfolioContent,
+        projects: [{
+          ...mockPortfolioContent.projects[0],
+          liveUrl: "https://",
+          githubUrl: "https://not a url",
+          figmaUrl: "https://",
+        }],
+      },
+    });
+
+    expect(result).toMatchObject({
+      success: false,
+      errors: {
+        "content.projects[0].liveUrl": ["Project 1: the live link must be a valid http:// or https:// link."],
+        "content.projects[0].githubUrl": ["Project 1: the GitHub link must be a valid http:// or https:// link."],
+        "content.projects[0].figmaUrl": ["Project 1: the Figma link must be a valid http:// or https:// link."],
+      },
+    });
     await expect(Portfolio.countDocuments()).resolves.toBe(0);
   });
 
@@ -356,6 +390,7 @@ describe("publishPortfolio", () => {
           imageUrl: "https://example.com/project.jpg",
           liveUrl: "http://example.com/project",
           githubUrl: "https://github.com/student/project",
+          figmaUrl: "  https://www.figma.com/design/example  ",
         },
       ],
       contact: {
@@ -372,6 +407,11 @@ describe("publishPortfolio", () => {
     });
 
     expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.content.projects[0].figmaUrl).toBe(
+        "https://www.figma.com/design/example"
+      );
+    }
 
     const portfolio = await Portfolio.findOne({
       studentId: student._id,
@@ -386,6 +426,7 @@ describe("publishPortfolio", () => {
           imageUrl: content.projects[0].imageUrl,
           liveUrl: content.projects[0].liveUrl,
           githubUrl: content.projects[0].githubUrl,
+          figmaUrl: "https://www.figma.com/design/example",
         },
       ],
       contact: {
@@ -397,6 +438,28 @@ describe("publishPortfolio", () => {
 
     await expect(Portfolio.countDocuments()).resolves.toBe(1);
   });
+
+  it.each([undefined, "", "http://www.figma.com/design/example"])(
+    "accepts optional Figma link %s",
+    async (figmaUrl) => {
+      const student = await createDummyUser();
+      (auth as jest.Mock).mockResolvedValue({
+        user: { id: student._id.toString() },
+      });
+
+      const result = await publishPortfolio({
+        ...publishInput("figma-link"),
+        content: {
+          ...mockPortfolioContent,
+          projects: [{ ...mockPortfolioContent.projects[0], figmaUrl }],
+        },
+      });
+
+      expect(result.success).toBe(true);
+      const portfolio = await Portfolio.findOne({ studentId: student._id });
+      expect(portfolio?.content.projects[0].figmaUrl).toBe(figmaUrl);
+    }
+  );
   it("publishes and saves a hidden portfolio", async () => {
     const student = await createDummyUser();
 
