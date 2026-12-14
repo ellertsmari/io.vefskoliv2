@@ -4,6 +4,7 @@ import { ImageUploadField } from "UIcomponents/imageUpload/ImageUploadField";
 import styles from "./ProjectsStep.module.css";
 import type { PortfolioProject } from "types/portfolioTypes";
 import { useDragAndDrop } from "../../../utils/dragAndDrop/useDragAndDrop";
+import { isValidProjectLink } from "utils/portfolio/projectLink";
 
 type ProjectsStepProps = {
   projects: PortfolioProject[];
@@ -103,6 +104,9 @@ function ProjectCard({
   handlePointerCancel,
 }: ProjectCardProps) {
   const [newTechnology, setNewTechnology] = useState("");
+  const liveUrlInvalid = !isValidProjectLink(project.liveUrl ?? "");
+  const githubUrlInvalid = !isValidProjectLink(project.githubUrl ?? "");
+  const figmaUrlInvalid = !isValidProjectLink(project.figmaUrl ?? "");
 
   const updateProject = <K extends keyof PortfolioProject,>(
     id: string,
@@ -245,7 +249,14 @@ function ProjectCard({
             value={project.liveUrl ?? ""}
             onChange={(e) => updateProject(project.id, "liveUrl", e.target.value)}
             placeholder="https://project.com"
+            aria-invalid={liveUrlInvalid}
+            aria-describedby={liveUrlInvalid ? `project-${project.id}-live-error` : undefined}
           />
+          {liveUrlInvalid && (
+            <small id={`project-${project.id}-live-error`} className={styles.linkError}>
+              Enter a valid link starting with http:// or https://.
+            </small>
+          )}
         </label>
         <label className={styles.field}>
           <span>GitHub link</span>
@@ -254,9 +265,32 @@ function ProjectCard({
             value={project.githubUrl ?? ""}
             onChange={(e) => updateProject(project.id, "githubUrl", e.target.value)}
             placeholder="https://github.com/user/repo"
+            aria-invalid={githubUrlInvalid}
+            aria-describedby={githubUrlInvalid ? `project-${project.id}-github-error` : undefined}
           />
+          {githubUrlInvalid && (
+            <small id={`project-${project.id}-github-error`} className={styles.linkError}>
+              Enter a valid link starting with http:// or https://.
+            </small>
+          )}
         </label>
       </div>
+      <label className={styles.field}>
+        <span>Figma link</span>
+        <input
+          type="url"
+          value={project.figmaUrl ?? ""}
+          onChange={(e) => updateProject(project.id, "figmaUrl", e.target.value)}
+          placeholder="https://www.figma.com/design/..."
+          aria-invalid={figmaUrlInvalid}
+          aria-describedby={figmaUrlInvalid ? `project-${project.id}-figma-error` : undefined}
+        />
+        {figmaUrlInvalid && (
+          <small id={`project-${project.id}-figma-error`} className={styles.linkError}>
+            Enter a valid link starting with http:// or https://.
+          </small>
+        )}
+      </label>
     </div>
   );
 }

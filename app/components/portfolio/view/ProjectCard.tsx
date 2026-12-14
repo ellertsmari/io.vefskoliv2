@@ -20,6 +20,7 @@ import {
   ProjectPlaceholder,
 } from "./Style";
 import type { DragEvent, PointerEvent } from "react";
+import { isValidProjectLink } from "utils/portfolio/projectLink";
 
 // Same limit as the Gallery card.
 const MAX_DESCRIPTION_LENGTH = 150;
@@ -66,8 +67,11 @@ export const ProjectCard = ({
   onPointerUpProject,
   onPointerCancelProject,
 }: Props) => {
-  const { title, description, imageUrl, technologies, liveUrl, githubUrl } = project;
-  const hasBothLinks = Boolean(liveUrl && githubUrl);
+  const { title, description, imageUrl, technologies } = project;
+  const liveUrl = project.liveUrl && isValidProjectLink(project.liveUrl) ? project.liveUrl.trim() : "";
+  const githubUrl = project.githubUrl && isValidProjectLink(project.githubUrl) ? project.githubUrl.trim() : "";
+  const figmaUrl = project.figmaUrl && isValidProjectLink(project.figmaUrl) ? project.figmaUrl.trim() : "";
+  const hasMultipleLinks = [liveUrl, githubUrl, figmaUrl].filter(Boolean).length > 1;
   const isLong = description.length > MAX_DESCRIPTION_LENGTH;
   const visibleTechnologies = technologies.slice(0, MAX_VISIBLE_TECHNOLOGIES);
   const hiddenTechnologies = technologies.slice(MAX_VISIBLE_TECHNOLOGIES);
@@ -142,15 +146,15 @@ export const ProjectCard = ({
             )}
           </GalleryTopicTags>
         )}
-        {(liveUrl || githubUrl) && (
-          <GalleryActions $multiple={hasBothLinks}>
+        {(liveUrl || githubUrl || figmaUrl) && (
+          <GalleryActions $multiple={hasMultipleLinks}>
             {liveUrl && (
               <GalleryActionLink
                 href={liveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 $primary
-                $multiple={hasBothLinks}
+                $multiple={hasMultipleLinks}
               >
                 <FiArrowUpRight aria-hidden="true" size={18} />
                 Live page
@@ -162,10 +166,21 @@ export const ProjectCard = ({
                 target="_blank"
                 rel="noopener noreferrer"
                 $primary={false}
-                $multiple={hasBothLinks}
+                $multiple={hasMultipleLinks}
               >
                 <GitHubIcon />
                 GitHub
+              </GalleryActionLink>
+            )}
+            {figmaUrl && (
+              <GalleryActionLink
+                href={figmaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                $primary={false}
+                $multiple={hasMultipleLinks}
+              >
+                Figma
               </GalleryActionLink>
             )}
           </GalleryActions>
