@@ -1,5 +1,6 @@
 import { FiArrowUpRight } from "react-icons/fi";
 import type {
+  GuideReturnResolutionStatus,
   PublicPortfolioProject,
   ResolvedGuideReturn,
 } from "types/portfolioTypes";
@@ -39,6 +40,7 @@ const shorten = (text: string): string =>
 type Props = {
   project: PublicPortfolioProject;
   resolvedReturns?: Record<string, ResolvedGuideReturn>;
+  guideReturnResolution?: GuideReturnResolutionStatus;
   onDragStartProject?: () => void;
   onDragEndProject?: () => void;
   onDragOverProject?: (event: DragEvent<HTMLElement>) => void;
@@ -52,6 +54,7 @@ type Props = {
 export const ProjectCard = ({
   project,
   resolvedReturns,
+  guideReturnResolution,
   onDragStartProject,
   onDragEndProject,
   onDragOverProject,
@@ -109,6 +112,19 @@ export const ProjectCard = ({
   ) : null;
 
   if (!details) {
+    const unavailableTitle =
+      guideReturnResolution === "loading"
+        ? "Loading submitted project…"
+        : guideReturnResolution === "error"
+          ? "Could not load submitted project"
+          : "Submitted project unavailable";
+    const unavailableDescription =
+      guideReturnResolution === "loading"
+        ? "Loading submission details…"
+        : guideReturnResolution === "error"
+          ? "See the message above for details."
+          : "This submitted project is currently unavailable.";
+
     return (
       <ProjectCardContainer
         data-reorder-id={onDragStartProject ? project.id : undefined}
@@ -117,9 +133,11 @@ export const ProjectCard = ({
       >
         <GalleryItemContent>
           {dragHandle}
-          <GalleryItemTitle>Submitted project unavailable</GalleryItemTitle>
-          <GalleryItemDescription>
-            This submitted project is currently unavailable.
+          <GalleryItemTitle>{unavailableTitle}</GalleryItemTitle>
+          <GalleryItemDescription
+            role={guideReturnResolution === "loading" ? "status" : undefined}
+          >
+            {unavailableDescription}
           </GalleryItemDescription>
         </GalleryItemContent>
       </ProjectCardContainer>

@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import type { PublicPortfolio } from "types/portfolioTypes";
+import type {
+  GuideReturnResolutionStatus,
+  PublicPortfolio,
+} from "types/portfolioTypes";
 import { Header, type PortfolioTab } from "./Header";
 import { Container, Main, Page } from "./Style";
 import { Hero } from "./Hero";
@@ -14,11 +17,17 @@ import { portfolioMono, portfolioSans, portfolioSerif } from "./fonts";
 type Props = {
   portfolio: PublicPortfolio;
   onReorderProjects?: (draggedId: string, targetId: string) => void;
+  guideReturnResolution?: GuideReturnResolutionStatus;
   /* Only the public page passes it; the builder preview has no public link yet. */
   sharePath?: string;
 };
 
-export const PortfolioView = ({ portfolio, sharePath, onReorderProjects }: Props) => {
+export const PortfolioView = ({
+  portfolio,
+  sharePath,
+  onReorderProjects,
+  guideReturnResolution,
+}: Props) => {
   const [activeTab, setActiveTab] = useState<PortfolioTab>("work");
   const scrollToContact = () => {
     document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
@@ -47,6 +56,7 @@ export const PortfolioView = ({ portfolio, sharePath, onReorderProjects }: Props
               projects={portfolio.content.projects}
               resolvedReturns={portfolio.resolvedReturns}
               onReorderProjects={onReorderProjects}
+              guideReturnResolution={guideReturnResolution}
             />
           ) : (
             <About

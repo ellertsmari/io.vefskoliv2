@@ -1,11 +1,17 @@
 "use client";
 
 import { useDraft } from "../builder/useDraft";
+import { useGuideReturnResolution } from "../builder/useGuideReturnResolution";
 import { PortfolioView } from "app/components/portfolio/view/PortfolioView";
 import styles from "./preview.module.css";
 
 export default function PortfolioPreviewPage() {
   const { draft, isLoaded, error } = useDraft();
+  const {
+    resolvedReturns,
+    status: resolutionStatus,
+    error: resolutionError,
+  } = useGuideReturnResolution(draft.content.projects);
 
   if (!isLoaded) {
     return <p role="status">Loading preview…</p>;
@@ -18,7 +24,17 @@ export default function PortfolioPreviewPage() {
       <p className={styles.banner} role="note">
         Preview — only you can see this. Not published yet.
       </p>
-      <PortfolioView portfolio={{ content: draft.content }} />
+      {resolutionError && (
+        <p className={styles.resolutionError} role="alert">
+          {resolutionError}
+        </p>
+      )}
+      <PortfolioView
+        portfolio={{ content: draft.content, resolvedReturns }}
+        guideReturnResolution={
+          resolutionStatus === "loaded" ? undefined : resolutionStatus
+        }
+      />
     </>
   );
 }

@@ -38,6 +38,8 @@ export type ResolvedGuideReturn = {
   liveVersion: string;
 };
 
+export type GuideReturnResolutionStatus = "loading" | "error";
+
 export type PublicGuideReturnProject = {
   id: string;
   source: "guideReturn";

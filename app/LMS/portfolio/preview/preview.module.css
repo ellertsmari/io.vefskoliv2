@@ -9,3 +9,11 @@
   font-size: var(--text-sm);
   margin: 0;
 }
+
+.resolutionError {
+  margin: 0;
+  padding: 8px 16px;
+  background: var(--error-failure-10);
+  color: var(--error-failure-100);
+  font-size: var(--text-xs);
+}

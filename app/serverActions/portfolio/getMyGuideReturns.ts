@@ -14,7 +14,9 @@ import {
   type StudentGuideReturn,
 } from "./guideReturns";
 
-export async function getMyGuideReturns(): Promise<
+export async function getMyGuideReturns(
+  returnIds?: string[]
+): Promise<
   ActionResult<StudentGuideReturn[]>
 > {
   const session = await auth();
@@ -28,7 +30,7 @@ export async function getMyGuideReturns(): Promise<
   }
 
   try {
-    return success(await getStudentGuideReturns(studentId));
+    return success(await getStudentGuideReturns(studentId, returnIds));
   } catch (error) {
     return handleActionError(
       "getMyGuideReturns",

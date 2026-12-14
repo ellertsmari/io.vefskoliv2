@@ -1,6 +1,10 @@
 "use client";
 
-import type { PublicPortfolioProject, ResolvedGuideReturn } from "types/portfolioTypes";
+import type {
+  GuideReturnResolutionStatus,
+  PublicPortfolioProject,
+  ResolvedGuideReturn,
+} from "types/portfolioTypes";
 import { useDragAndDrop } from "../../../utils/dragAndDrop/useDragAndDrop";
 import { ProjectCard } from "./ProjectCard";
 import { WorksGrid, WorksHeading, WorksSection } from "./Style";
@@ -18,12 +22,14 @@ type Props = {
   projects: PublicPortfolioProject[];
   resolvedReturns?: Record<string, ResolvedGuideReturn>;
   onReorderProjects?: (draggedId: string, targetId: string) => void;
+  guideReturnResolution?: GuideReturnResolutionStatus;
 };
 
 export const Works = ({
   projects,
   resolvedReturns,
   onReorderProjects,
+  guideReturnResolution,
 }: Props) => {
   const {
     handleDragStart,
@@ -47,6 +53,7 @@ export const Works = ({
             key={project.id}
             project={project}
             resolvedReturns={resolvedReturns}
+            guideReturnResolution={guideReturnResolution}
             onDragStartProject={
               onReorderProjects
                 ? () => handleDragStart(project.id)

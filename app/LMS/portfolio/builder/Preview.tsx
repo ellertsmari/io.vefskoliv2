@@ -1,15 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { FiMonitor, FiSmartphone } from "react-icons/fi";
 import { PortfolioView } from "app/components/portfolio/view/PortfolioView";
-import { getMyGuideReturns } from "serverActions/portfolio/getMyGuideReturns";
-import type { StudentGuideReturn } from "serverActions/portfolio/guideReturns";
+import { useGuideReturnResolution } from "./useGuideReturnResolution";
 import type {
   LocalDraft,
   PortfolioTheme,
   PublicPortfolio,
-  ResolvedGuideReturn,
 } from "types/portfolioTypes";
 import { mockPublicPortfolio } from "utils/portfolio/mockPortfolio";
 import styles from "./Preview.module.css";
@@ -57,68 +55,14 @@ export default function Preview({
 }: PreviewProps) {
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [showExample, setShowExample] = useState(false);
-  const [guideReturns, setGuideReturns] = useState<StudentGuideReturn[]>([]);
-  const [resolutionError, setResolutionError] = useState<string | null>(null);
-  const references = draft.content.projects.filter(
+  const {
+    resolvedReturns,
+    status: resolutionStatus,
+    error: resolutionError,
+  } = useGuideReturnResolution(draft.content.projects);
+  const hasGuideReturns = draft.content.projects.some(
     (project) => project.source === "guideReturn"
   );
-  const referenceKey = references
-    .map((project) => project.returnId)
-    .join(",");
-
-  useEffect(() => {
-    let active = true;
-
-    if (!referenceKey) {
-      return () => {
-        active = false;
-      };
-    }
-
-    getMyGuideReturns()
-      .then((result) => {
-        if (!active) return;
-        if (result.success) {
-          setGuideReturns(result.data);
-          setResolutionError(null);
-        } else {
-          setResolutionError(result.message);
-        }
-      })
-      .catch((error: unknown) => {
-        console.error("Could not resolve portfolio submissions:", error);
-        if (active) {
-          setResolutionError("Could not load your submitted projects.");
-        }
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [referenceKey]);
-
-  const resolvedReturns = useMemo(() => {
-    const returnsById = new Map(
-      guideReturns.map((guideReturn) => [guideReturn.id, guideReturn])
-    );
-    return draft.content.projects.reduce<Record<string, ResolvedGuideReturn>>(
-      (resolved, reference) => {
-        if (reference.source !== "guideReturn") return resolved;
-        const guideReturn = returnsById.get(reference.returnId);
-        if (guideReturn) {
-          resolved[reference.id] = {
-            title: guideReturn.projectName,
-            description: guideReturn.description,
-            imageUrl: guideReturn.imageUrl,
-            projectUrl: guideReturn.projectUrl,
-            liveVersion: guideReturn.liveVersion,
-          };
-        }
-        return resolved;
-      },
-      {}
-    );
-  }, [guideReturns, draft.content.projects]);
 
   const previewPortfolio: PublicPortfolio = showExample
     ? {
@@ -166,11 +110,11 @@ export default function Preview({
           </button>
         </div>
       </div>
-      {resolutionError && referenceKey && !showExample && (
-        <p className={styles.resolutionError} role="alert">
-          {resolutionError}
-        </p>
-      )}
+      {resolutionError && hasGuideReturns && !showExample && (
+          <p className={styles.resolutionError} role="alert">
+            {resolutionError}
+          </p>
+        )}
       <div className={styles.previewBody}>
         <div
           className={device === "mobile" ? styles.mobile : styles.desktop}
@@ -182,6 +126,11 @@ export default function Preview({
             <PortfolioView
               portfolio={previewPortfolio}
               onReorderProjects={showExample ? undefined : reorderProject}
+              guideReturnResolution={
+                !showExample && resolutionStatus !== "loaded"
+                  ? resolutionStatus
+                  : undefined
+              }
             />
           )}
         </div>

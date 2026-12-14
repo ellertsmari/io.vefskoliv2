@@ -32,7 +32,7 @@ describe("getMyGuideReturns", () => {
     await closeDatabase();
   });
 
-  it("lists only the signed-in student's submitted guide projects", async () => {
+  it("returns requested submissions owned by the signed-in student", async () => {
     const student = await createDummyUser();
     const otherStudent = await createDummyUser();
     const guide = await Guide.create({
@@ -60,6 +60,14 @@ describe("getMyGuideReturns", () => {
       owner: student._id,
       guide: guide._id,
     });
+    const anotherOwnReturn = await Return.create({
+      projectUrl: "https://example.com/another-source",
+      liveVersion: "https://example.com/another-live",
+      projectName: "Another one of my projects",
+      comment: "Another submission by the signed-in student",
+      owner: student._id,
+      guide: guide._id,
+    });
     await Return.create({
       projectUrl: "https://example.com/other-source",
       liveVersion: "https://example.com/other-live",
@@ -72,7 +80,7 @@ describe("getMyGuideReturns", () => {
       user: { id: student._id.toString() },
     });
 
-    const result = await getMyGuideReturns();
+    const result = await getMyGuideReturns([ownReturn._id.toString()]);
 
     expect(result).toMatchObject({
       success: true,
@@ -89,5 +97,15 @@ describe("getMyGuideReturns", () => {
         },
       ],
     });
+
+    const allResults = await getMyGuideReturns();
+    expect(allResults.success).toBe(true);
+    if (!allResults.success) throw new Error("Expected submitted projects");
+    expect(allResults.data.map((item) => item.id)).toEqual(
+      expect.arrayContaining([
+        ownReturn._id.toString(),
+        anotherOwnReturn._id.toString(),
+      ])
+    );
   });
 });
