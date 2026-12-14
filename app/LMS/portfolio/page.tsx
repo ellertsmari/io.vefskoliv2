@@ -10,6 +10,7 @@ import TopBar from "./builder/TopBar";
 import StepRail from "./builder/StepRail";
 import SidePanel from "./builder/SidePanel";
 import Preview from "./builder/Preview";
+import ConflictDialog from "./builder/ConflictDialog";
 import type { PortfolioStepId } from "./builder/steps";
 import PublishDialog from "./publish/PublishDialog";
 
@@ -53,7 +54,18 @@ export default function PortfolioBuilderPage() {
     publishedSlug,
     visibility,
     setVisibility,
+    conflictDetected,
+    conflictRemoteVersion,
+    resolveConflict,
   } = useDraft();
+
+  const handleResolveConflict = (choice: "keep-local" | "use-remote") => {
+    if (choice === "use-remote") {
+      resolveConflict("remote");
+    } else {
+      resolveConflict("keep");
+    }
+  };
 
   const publicationStatus = !isLoaded
   ? "Checking portfolio..."
@@ -73,7 +85,17 @@ export default function PortfolioBuilderPage() {
         user={user}
       />
 
-      <div className={styles.workspace}>
+      {/* Conflict resolution dialog (Issue 1 & 2) */}
+      {conflictDetected && conflictRemoteVersion && (
+        <ConflictDialog
+          open={true}
+          localDraft={draft}
+          remoteVersion={conflictRemoteVersion}
+          onResolve={handleResolveConflict}
+        />
+      )}
+
+      <div className={styles.workspace} aria-disabled={conflictDetected}>
         <StepRail activeStep={activeStep} onStepChange={setActiveStep} />
         {isLoaded && !error && (
           <SidePanel

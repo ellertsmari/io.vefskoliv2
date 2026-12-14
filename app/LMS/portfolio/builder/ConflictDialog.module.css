@@ -1,0 +1,172 @@
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.dialog {
+  background: white;
+  border-radius: 8px;
+  padding: 32px;
+  max-width: 600px;
+  width: 90%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1),
+    0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+.title {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 0 12px 0;
+  color: #111827;
+}
+
+.explanation {
+  color: #6b7280;
+  margin: 0 0 24px 0;
+  line-height: 1.5;
+}
+
+.comparison {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 16px;
+  margin: 24px 0;
+  align-items: start;
+}
+
+.version {
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 16px;
+  background-color: #f9fafb;
+}
+
+.version h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 12px 0;
+  color: #111827;
+}
+
+.version dl {
+  margin: 0;
+  font-size: 14px;
+}
+
+.version dt {
+  font-weight: 500;
+  color: #6b7280;
+  margin-top: 8px;
+}
+
+.version dt:first-of-type {
+  margin-top: 0;
+}
+
+.version dd {
+  margin: 0 0 0 0;
+  color: #111827;
+  word-break: break-word;
+}
+
+.separator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  color: #9ca3af;
+  font-weight: 500;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  margin: 24px 0;
+  flex-wrap: wrap;
+}
+
+.primaryButton,
+.secondaryButton {
+  flex: 1;
+  min-width: 150px;
+  padding: 10px 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 1px solid;
+}
+
+.primaryButton {
+  background-color: #3b82f6;
+  color: white;
+  border-color: #3b82f6;
+}
+
+.primaryButton:hover {
+  background-color: #2563eb;
+  border-color: #2563eb;
+}
+
+.primaryButton:active {
+  background-color: #1d4ed8;
+}
+
+.secondaryButton {
+  background-color: white;
+  color: #3b82f6;
+  border-color: #3b82f6;
+}
+
+.secondaryButton:hover {
+  background-color: #eff6ff;
+}
+
+.secondaryButton:active {
+  background-color: #dbeafe;
+}
+
+.warning {
+  font-size: 13px;
+  color: #92400e;
+  background-color: #fef3c7;
+  border: 1px solid #fcd34d;
+  border-radius: 4px;
+  padding: 12px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+  .dialog {
+    padding: 20px;
+  }
+
+  .comparison {
+    grid-template-columns: 1fr;
+  }
+
+  .separator {
+    display: none;
+  }
+
+  .actions {
+    flex-direction: column;
+  }
+
+  .primaryButton,
+  .secondaryButton {
+    min-width: unset;
+  }
+}

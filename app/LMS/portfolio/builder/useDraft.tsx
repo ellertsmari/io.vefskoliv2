@@ -3,7 +3,7 @@
 
 import type { LocalDraft, PortfolioContent } from "types/portfolioTypes";
 import { getMyPortfolio } from "serverActions/portfolio/getMyPortfolio";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { getPortfolioAvatar } from "serverActions/portfolio/getPortfolioAvatar";
 import { getPortfolioStudentId } from "serverActions/portfolio/getPortfolioStudentId";
 import { publishPortfolio } from "serverActions/portfolio/publish";
@@ -75,6 +75,14 @@ export function useDraft() {
   const [slugOverride, setSlugOverride] = useState<string | null>(null);
   const [publishedSlug, setPublishedSlug] = useState<string | null>(null);
   const [visibility, setVisibility] = useState<"public" | "hidden">("public");
+  
+  // Conflict detection state (Issue 1 & 2)
+  const [conflictDetected, setConflictDetected] = useState(false);
+  const [conflictRemoteVersion, setConflictRemoteVersion] = useState<LocalDraft | null>(null);
+  
+  // Debounce timer for autosave (Issue 1)
+  const debounceTimerRef = useRef<number | null>(null);
+  
   const canPublish = isLoaded && !loadError;
   const slug = slugOverride ?? slugFromName(draft.content.profile.name);
   const setSlug = (value: string) => setSlugOverride(value);
@@ -105,6 +113,7 @@ export function useDraft() {
         // Check only this student's saved draft
         const saved = localStorage.getItem(key);
         let hasLocalDraft = false;
+        let loadedLocalDraft: LocalDraft | null = null;
         
         if (saved) {
         try {
@@ -133,6 +142,7 @@ export function useDraft() {
 
             setHasLocalChanges(true);
             hasLocalDraft = true;
+            loadedLocalDraft = localDraft;
         } catch (error) {
             console.warn("Removing invalid local portfolio draft:", error);
             localStorage.removeItem(key);
@@ -160,11 +170,34 @@ export function useDraft() {
         }
 
         if (result.data) {
-          setSlugOverride(result.data.slug);
           setPublishedSlug(result.data.slug);
           setVisibility(result.data.visibility);
 
-          if (hasLocalDraft) return;
+          if (hasLocalDraft && loadedLocalDraft) {
+            // Check if published portfolio is newer than local draft (Issue 2 fix)
+            if (loadedLocalDraft.basedOn) {
+              const draftTime = new Date(loadedLocalDraft.basedOn).getTime();
+              const serverTime = new Date(result.data.updatedAt).getTime();
+              
+              if (serverTime > draftTime) {
+                // Server has a newer version - show conflict dialog
+                setConflictRemoteVersion({
+                  content: {
+                    ...result.data.content,
+                    availability: {
+                      ...result.data.content.availability,
+                      availableFrom: new Date(result.data.content.availability.availableFrom),
+                    },
+                  },
+                  savedAt: result.data.updatedAt,
+                  basedOn: result.data.updatedAt,
+                });
+                setConflictDetected(true);
+              }
+            }
+            setIsLoaded(true);
+            return;
+          }
 
           const availableFrom = new Date(
             result.data.content.availability.availableFrom
@@ -370,7 +403,6 @@ export function useDraft() {
   };
 
   // 8. Save the draft to localStorage only
-  
   const saveDraft = useCallback(() => {
     if (!isLoaded || !storageKey) return;
 
@@ -396,13 +428,85 @@ export function useDraft() {
     }
   }, [draft, isLoaded, storageKey]);
 
+  // Debounced autosave (Issue 1 fix - reduces write frequency)
+  const debouncedSaveDraft = useCallback(() => {
+    if (debounceTimerRef.current !== null) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    
+    debounceTimerRef.current = window.setTimeout(() => {
+      saveDraft();
+      debounceTimerRef.current = null;
+    }, 2000);
+  }, [saveDraft]);
 
-  // Automatically save whenever the student makes changes
+  // Automatically save whenever the student makes changes (with debouncing)
   useEffect(() => {
     if (!isLoaded || !hasLocalChanges) return;
 
-    saveDraft();
-  }, [draft, isLoaded, hasLocalChanges, saveDraft]);
+    debouncedSaveDraft();
+  }, [draft, isLoaded, hasLocalChanges, debouncedSaveDraft]);
+
+  // Listen for changes from other tabs (Issue 1 fix)
+  useEffect(() => {
+    if (!storageKey || !isLoaded) return;
+    
+    const handleStorageChange = (event: StorageEvent) => {
+      // Only respond to changes from OTHER tabs
+      if (event.key !== storageKey || event.newValue === null) return;
+      
+      try {
+        const remoteVersion = JSON.parse(event.newValue) as LocalDraft;
+        
+        // Check if remote has newer changes than current state
+        if (remoteVersion.savedAt && draft.savedAt && 
+            new Date(remoteVersion.savedAt) > new Date(draft.savedAt)) {
+          
+          // Conflict detected - another tab has newer changes
+          console.warn("Portfolio conflict: another tab has newer changes");
+          setConflictRemoteVersion(remoteVersion);
+          setConflictDetected(true);
+          return;
+        }
+        
+        // If remote is definitely newer, quietly update our state
+        if (!draft.savedAt || 
+            (remoteVersion.savedAt && new Date(remoteVersion.savedAt) > new Date(draft.savedAt))) {
+          
+          const availableFrom = new Date(
+            remoteVersion.content.availability.availableFrom
+          );
+          
+          setDraft({
+            ...remoteVersion,
+            content: {
+              ...remoteVersion.content,
+              availability: {
+                ...remoteVersion.content.availability,
+                availableFrom,
+              },
+            },
+          });
+          
+          setHasLocalChanges(false);
+        }
+      } catch (error) {
+        console.warn("Could not parse remote draft from other tab:", error);
+      }
+    };
+    
+    window.addEventListener("storage", handleStorageChange);
+    return () => window.removeEventListener("storage", handleStorageChange);
+  }, [storageKey, isLoaded, draft.savedAt]);
+
+  // Cleanup debounce timer on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimerRef.current !== null) {
+        clearTimeout(debounceTimerRef.current);
+      }
+    };
+  }, []);
 
   const publishDraftResult = async (): Promise<ActionResult<{ slug: string }>> => {
     setIsPublishing(true);
@@ -422,6 +526,8 @@ export function useDraft() {
       setSlugOverride(result.data.slug);
       setPublishedSlug(result.data.slug);
       setVisibility(result.data.visibility);
+      setConflictDetected(false);
+      setConflictRemoteVersion(null);
       setDraft((current) => ({
         ...current,
         content: {
@@ -467,6 +573,28 @@ export function useDraft() {
   const publishDraft = async (): Promise<boolean> =>
     (await publishDraftResult()).success;
 
+  // Resolve version conflict (Issue 1 & 2 fix)
+  const resolveConflict = (choice: "keep" | "remote") => {
+    if (choice === "remote" && conflictRemoteVersion) {
+      const availableFrom = new Date(
+        conflictRemoteVersion.content.availability.availableFrom
+      );
+      setDraft({
+        ...conflictRemoteVersion,
+        content: {
+          ...conflictRemoteVersion.content,
+          availability: {
+            ...conflictRemoteVersion.content.availability,
+            availableFrom,
+          },
+        },
+      });
+      setHasLocalChanges(false);
+    }
+    setConflictDetected(false);
+    setConflictRemoteVersion(null);
+  };
+
   return {
     draft,
     isLoaded,
@@ -492,5 +620,8 @@ export function useDraft() {
     publishedSlug,
     visibility,
     setVisibility,
+    conflictDetected,
+    conflictRemoteVersion,
+    resolveConflict,
   };
 }
