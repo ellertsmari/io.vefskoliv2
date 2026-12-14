@@ -176,6 +176,11 @@ describe("publishPortfolio", () => {
       user: { id: student._id.toString() },
     });
 
+    const firstMockProject = mockPortfolioContent.projects[0];
+    if (firstMockProject.source === "guideReturn") {
+      throw new Error("Expected a custom project");
+    }
+
     const result = await publishPortfolio({
       ...publishInput("anna-empty"),
       content: {
@@ -191,7 +196,7 @@ describe("publishPortfolio", () => {
         },
         projects: [
           {
-            ...mockPortfolioContent.projects[0],
+            ...firstMockProject,
             description: "",
           },
         ],
