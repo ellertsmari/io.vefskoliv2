@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import type { PublicPortfolio } from "types/portfolioTypes";
 import {
   Container,
+  CopyLinkButton,
   FooterBar,
   FooterBottom,
   FooterHeading,
@@ -12,6 +14,7 @@ import {
 
 type Props = {
   portfolio: PublicPortfolio;
+  sharePath?: string;
 };
 
 /*
@@ -24,9 +27,29 @@ const linkProps = (href: string | undefined, newTab = true) =>
     ? { href, ...(newTab && { target: "_blank", rel: "noopener noreferrer" }) }
     : { as: "span" as const, "aria-disabled": true };
 
-export const Footer = ({ portfolio }: Props) => {
+export const Footer = ({ portfolio, sharePath }: Props) => {
   const { contact } = portfolio.content;
   const { cvUrl } = contact;
+  const [copied, setCopied] = useState(false);
+
+  // After two seconds the button says "Copy portfolio link" again.
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  const copyLink = async () => {
+    if (!sharePath) return;
+    // The canonical address, not the current URL with extra parameters.
+    const url = new URL(sharePath, window.location.origin).toString();
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+    } catch {
+      // The browser blocked the clipboard; the link is still in the address bar.
+    }
+  };
 
   return (
     <FooterBar id="contact">
@@ -49,7 +72,13 @@ export const Footer = ({ portfolio }: Props) => {
           )}
         </FooterLinks>
         <FooterBottom>
-          Portfolio made with Vefskólinn · {new Date().getFullYear()}
+          <span>Portfolio made with Vefskólinn · {new Date().getFullYear()}</span>
+          {sharePath && (
+            // aria-live reads out "Link copied!"; the text stays the button's name.
+            <CopyLinkButton type="button" onClick={copyLink} aria-live="polite">
+              {copied ? "Link copied!" : "Copy portfolio link"}
+            </CopyLinkButton>
+          )}
         </FooterBottom>
       </Container>
     </FooterBar>

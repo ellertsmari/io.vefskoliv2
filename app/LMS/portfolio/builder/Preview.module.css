@@ -53,12 +53,44 @@
   color: var(--primary-black-100);
 }
 
+/* The grey segmented toggle from the design: the selected device is white. */
 .devices {
   display: flex;
-  gap: 6px;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--primary-black-5);
 }
 
-.devices button,
+.devices button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--primary-black-60);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.devices button:hover {
+  color: var(--primary-black-100);
+}
+
+.devices button[aria-pressed="true"] {
+  border-color: var(--primary-black-10);
+  background: var(--primary-white);
+  color: var(--primary-black-100);
+}
+
+.devices button:focus-visible {
+  outline: 2px solid var(--primary-black-100);
+  outline-offset: 1px;
+}
+
 .themeButtons button {
   padding: 7px 12px;
   border: 1px solid var(--primary-black-30);
@@ -68,12 +100,6 @@
   font: inherit;
   font-size: var(--text-xs);
   cursor: pointer;
-}
-
-.devices button[aria-pressed="true"] {
-  border-color: var(--primary-black-100);
-  background: var(--primary-black-100);
-  color: var(--primary-white);
 }
 
 .previewBody {

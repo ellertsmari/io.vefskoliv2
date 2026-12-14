@@ -318,4 +318,29 @@ describe("PortfolioView", () => {
       expect(screen.queryByText("[ Photo ]")).not.toBeInTheDocument();
     });
   });
+
+  describe("Copy portfolio link", () => {
+    // jsdom has no clipboard, so a stand-in records what would be copied.
+    const writeText = jest.fn().mockResolvedValue(undefined);
+
+    beforeEach(() => {
+      writeText.mockClear();
+      Object.assign(navigator, { clipboard: { writeText } });
+    });
+
+    it("copies the canonical link and says so", async () => {
+      render(<PortfolioView portfolio={mockPublicPortfolio} sharePath="/portfolio/anna-jonsdottir" />);
+
+      fireEvent.click(screen.getByRole("button", { name: "Copy portfolio link" }));
+
+      expect(writeText).toHaveBeenCalledWith("http://localhost/portfolio/anna-jonsdottir");
+      expect(await screen.findByRole("button", { name: "Link copied!" })).toBeInTheDocument();
+    });
+
+    it("is not shown without a public link (builder preview)", () => {
+      render(<PortfolioView portfolio={mockPublicPortfolio} />);
+
+      expect(screen.queryByRole("button", { name: "Copy portfolio link" })).not.toBeInTheDocument();
+    });
+  });
 });
