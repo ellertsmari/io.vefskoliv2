@@ -378,6 +378,20 @@ describe("Portfolio Builder shell", () => {
     expect(await screen.findByAltText("Anna Jónsdóttir's picture")).toBeInTheDocument();
   });
 
+  test("the logo and the back link lead to the LMS start page", async () => {
+    render(<PortfolioBuilderPage />);
+    await screen.findByText("Not published yet");
+
+    expect(screen.getByRole("link", { name: "Back to Vefskólinn" })).toHaveAttribute(
+      "href",
+      "/LMS/dashboard"
+    );
+    expect(screen.getByRole("link", { name: "Back to Home" })).toHaveAttribute(
+      "href",
+      "/LMS/dashboard"
+    );
+  });
+
   test("shows Not published yet when no portfolio exists", async () => {
     render(<PortfolioBuilderPage />);
     expect(await screen.findByText("Not published yet")).toBeInTheDocument();
