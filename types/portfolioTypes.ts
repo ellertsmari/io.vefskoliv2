@@ -18,6 +18,7 @@ export type CustomPortfolioProject = {
   // Optional project links
   liveUrl?: string;
   githubUrl?: string;
+  figmaUrl?: string;
 };
 
 export type GuideReturnPortfolioProject = {
@@ -131,4 +132,3 @@ export type PublicPortfolio = {
   content: PublicPortfolioContent;
   resolvedReturns?: Record<string, ResolvedGuideReturn>;
 };
-

@@ -76,6 +76,7 @@ export const mockPortfolioContent: PortfolioContent = {
       imageUrl: null,
       technologies: ["Figma", "CSS", "React"],
       githubUrl: "https://github.com/",
+      figmaUrl: "https://www.figma.com/",
     },
 
     {

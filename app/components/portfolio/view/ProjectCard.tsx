@@ -24,6 +24,7 @@ import {
   ProjectPlaceholder,
 } from "./Style";
 import type { DragEvent, PointerEvent } from "react";
+import { isValidProjectLink } from "utils/portfolio/projectLink";
 
 const MAX_DESCRIPTION_LENGTH = 150;
 const MAX_VISIBLE_TECHNOLOGIES = 3;
@@ -36,6 +37,11 @@ const GitHubIcon = () => (
 
 const shorten = (text: string): string =>
   `${text.slice(0, MAX_DESCRIPTION_LENGTH).replace(/\s+\S*$/, "")}…`;
+
+const validProjectLinkOrEmpty = (value?: string): string => {
+  const trimmed = value?.trim() ?? "";
+  return isValidProjectLink(trimmed) ? trimmed : "";
+};
 
 type Props = {
   project: PublicPortfolioProject;
@@ -65,28 +71,30 @@ export const ProjectCard = ({
   onPointerCancelProject,
 }: Props) => {
   const isGuideReturn = project.source === "guideReturn";
+  const resolvedReturn = isGuideReturn
+    ? resolvedReturns?.[project.id]
+    : undefined;
   const details =
     project.source === "guideReturn"
-      ? (() => {
-          const item = resolvedReturns?.[project.id];
-          return item
-            ? {
-                title: item.title,
-                description: item.description,
-                imageUrl: item.imageUrl,
-                technologies: [],
-                liveUrl: item.liveVersion,
-                secondaryUrl: item.projectUrl,
-              }
-            : null;
-        })()
+      ? resolvedReturn
+        ? {
+            title: resolvedReturn.title,
+            description: resolvedReturn.description,
+            imageUrl: resolvedReturn.imageUrl,
+            technologies: [],
+            liveUrl: validProjectLinkOrEmpty(resolvedReturn.liveVersion),
+            secondaryUrl: validProjectLinkOrEmpty(resolvedReturn.projectUrl),
+            figmaUrl: "",
+          }
+        : null
       : {
           title: project.title,
           description: project.description,
           imageUrl: project.imageUrl,
           technologies: project.technologies,
-          liveUrl: project.liveUrl,
-          secondaryUrl: project.githubUrl,
+          liveUrl: validProjectLinkOrEmpty(project.liveUrl),
+          secondaryUrl: validProjectLinkOrEmpty(project.githubUrl),
+          figmaUrl: validProjectLinkOrEmpty(project.figmaUrl),
         };
 
   const dragHandle = onDragStartProject ? (
@@ -151,8 +159,10 @@ export const ProjectCard = ({
     technologies,
     liveUrl,
     secondaryUrl,
+    figmaUrl,
   } = details;
-  const hasBothLinks = Boolean(liveUrl && secondaryUrl);
+  const hasMultipleLinks =
+    [liveUrl, secondaryUrl, figmaUrl].filter(Boolean).length > 1;
   const isLong = description.length > MAX_DESCRIPTION_LENGTH;
   const visibleTechnologies = technologies.slice(0, MAX_VISIBLE_TECHNOLOGIES);
   const hiddenTechnologies = technologies.slice(MAX_VISIBLE_TECHNOLOGIES);
@@ -204,15 +214,15 @@ export const ProjectCard = ({
             )}
           </GalleryTopicTags>
         )}
-        {(liveUrl || secondaryUrl) && (
-          <GalleryActions $multiple={hasBothLinks}>
+        {(liveUrl || secondaryUrl || figmaUrl) && (
+          <GalleryActions $multiple={hasMultipleLinks}>
             {liveUrl && (
               <GalleryActionLink
                 href={liveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 $primary
-                $multiple={hasBothLinks}
+                $multiple={hasMultipleLinks}
               >
                 <FiArrowUpRight aria-hidden="true" size={18} />
                 {isGuideReturn ? "Live version" : "Live page"}
@@ -224,7 +234,7 @@ export const ProjectCard = ({
                 target="_blank"
                 rel="noopener noreferrer"
                 $primary={false}
-                $multiple={hasBothLinks}
+                $multiple={hasMultipleLinks}
               >
                 {isGuideReturn ? (
                   <FiArrowUpRight aria-hidden="true" size={18} />
@@ -232,6 +242,17 @@ export const ProjectCard = ({
                   <GitHubIcon />
                 )}
                 {isGuideReturn ? "Project link" : "GitHub"}
+              </GalleryActionLink>
+            )}
+            {figmaUrl && (
+              <GalleryActionLink
+                href={figmaUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                $primary={false}
+                $multiple={hasMultipleLinks}
+              >
+                Figma
               </GalleryActionLink>
             )}
           </GalleryActions>

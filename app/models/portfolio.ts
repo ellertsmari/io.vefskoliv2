@@ -118,6 +118,11 @@ const projectSchema = new Schema(
       type: Schema.Types.String,
       required: false,
     },
+
+    figmaUrl: {
+      type: Schema.Types.String,
+      required: false,
+    },
   },
   { _id: false }
 );

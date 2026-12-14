@@ -30,6 +30,7 @@
 .field > span { text-transform: uppercase; color: var(--primary-black-60); font-size: var(--text-xs); font-weight: 600; }
 .field input, .field textarea, .techInput input { box-sizing: border-box; width: 100%; min-width: 0; padding: 11px 12px; border: 1px solid var(--primary-black-30); border-radius: var(--radius-md); background: var(--primary-white); color: var(--primary-black-100); font: inherit; font-size: var(--text-sm); }
 .field textarea { resize: vertical; line-height: 1.5; }
+.linkError { color: var(--error-failure-100); font-size: var(--text-xs); }
 .field input:focus, .field textarea:focus, .techInput input:focus { outline: 2px solid var(--theme-module3-100); outline-offset: 1px; }
 .twoColumns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-width: 0; }
 .technologies { display: flex; flex-wrap: wrap; gap: 6px; }

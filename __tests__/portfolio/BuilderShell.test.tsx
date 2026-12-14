@@ -53,6 +53,52 @@ jest.mock("serverActions/portfolio/publish", () => ({
 }));
 
 describe("Portfolio Builder shell", () => {
+  test("saves a Figma link in the project draft and shows it in the preview", async () => {
+    render(<PortfolioBuilderPage />);
+    await screen.findByText("Not published yet");
+    fireEvent.click(screen.getByRole("button", { name: "Projects" }));
+    fireEvent.click(screen.getByRole("button", { name: /Add Project/i }));
+
+    const figmaUrl = "https://www.figma.com/design/example";
+    fireEvent.change(screen.getByRole("textbox", { name: "Figma link" }), {
+      target: { value: figmaUrl },
+    });
+
+    expect(screen.getByRole("link", { name: "Figma" })).toHaveAttribute("href", figmaUrl);
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem("portfolio-draft:test-student") || "{}");
+      expect(saved.content?.projects[0].figmaUrl).toBe(figmaUrl);
+    });
+  });
+
+  test.each([
+    ["Live URL", "Live page"],
+    ["GitHub link", "GitHub"],
+    ["Figma link", "Figma"],
+  ])("validates the %s before showing its link", async (label, linkName) => {
+    render(<PortfolioBuilderPage />);
+    await screen.findByText("Not published yet");
+    fireEvent.click(screen.getByRole("button", { name: "Projects" }));
+    fireEvent.click(screen.getByRole("button", { name: /Add Project/i }));
+
+    const input = screen.getByRole("textbox", { name: label });
+    const preview = within(screen.getByLabelText("Portfolio preview"));
+    fireEvent.change(input, { target: { value: "not a link" } });
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAccessibleDescription("Enter a valid link starting with http:// or https://.");
+    expect(preview.queryByRole("link", { name: linkName })).not.toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: "https://example.com/project" } });
+    expect(input).toHaveAttribute("aria-invalid", "false");
+    expect(preview.getByRole("link", { name: linkName })).toHaveAttribute(
+      "href",
+      "https://example.com/project"
+    );
+    fireEvent.change(input, { target: { value: "" } });
+    expect(input).toHaveAttribute("aria-invalid", "false");
+    expect(preview.queryByRole("link", { name: linkName })).not.toBeInTheDocument();
+  });
+
   test("updates the live preview and retains profile edits across steps", async () => {
     localStorage.clear();
     render(<PortfolioBuilderPage />);

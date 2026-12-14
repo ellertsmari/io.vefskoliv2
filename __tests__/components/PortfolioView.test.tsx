@@ -192,6 +192,70 @@ describe("PortfolioView", () => {
     expect(within(works).getAllByRole("link")).toHaveLength(1);
   });
 
+  it("shows a Figma link alongside other project links", () => {
+    const [first] = mockPublicPortfolio.content.projects;
+    render(
+      <PortfolioView
+        portfolio={{
+          content: {
+            ...mockPublicPortfolio.content,
+            projects: [{
+              ...first,
+              figmaUrl: "https://www.figma.com/design/example",
+            }],
+          },
+        }}
+      />
+    );
+
+    const works = screen.getByRole("region", { name: /Projects I'm proud of/ });
+    const figma = within(works).getByRole("link", { name: "Figma" });
+    expect(figma).toHaveAttribute("href", "https://www.figma.com/design/example");
+    expect(figma).toHaveAttribute("target", "_blank");
+    expect(figma).toHaveAttribute("rel", "noopener noreferrer");
+    expect(within(works).getAllByRole("link")).toHaveLength(3);
+  });
+
+  it.each([undefined, ""])("hides an empty Figma link: %s", (figmaUrl) => {
+    const [first] = mockPublicPortfolio.content.projects;
+    render(
+      <PortfolioView
+        portfolio={{
+          content: {
+            ...mockPublicPortfolio.content,
+            projects: [{ ...first, figmaUrl }],
+          },
+        }}
+      />
+    );
+
+    const works = screen.getByRole("region", { name: /Projects I'm proud of/ });
+    expect(within(works).queryByRole("link", { name: "Figma" })).not.toBeInTheDocument();
+  });
+
+  it("shows a Figma link when it is the only project link", () => {
+    const [first] = mockPublicPortfolio.content.projects;
+    render(
+      <PortfolioView
+        portfolio={{
+          content: {
+            ...mockPublicPortfolio.content,
+            projects: [{
+              ...first,
+              liveUrl: "",
+              githubUrl: "",
+              figmaUrl: "https://www.figma.com/design/example",
+            }],
+          },
+        }}
+      />
+    );
+
+    const works = screen.getByRole("region", { name: /Projects I'm proud of/ });
+    expect(within(works).getAllByRole("link")).toHaveLength(1);
+    expect(within(works).getByRole("link", { name: "Figma" })).toBeInTheDocument();
+  });
+
   it("shortens a long project description and keeps the full text in a popover", () => {
     const [first] = mockPublicPortfolio.content.projects;
     if (first.source === "guideReturn") throw new Error("Expected a custom project");
