@@ -160,7 +160,9 @@ export const mockLocalDraft: LocalDraft = {
 
     projects: mockPortfolioContent.projects.map((project) => ({
       ...project,
-      technologies: [...project.technologies],
+      ...(project.source === "guideReturn"
+        ? {}
+        : { technologies: [...project.technologies] }),
     })),
 
     contact: {

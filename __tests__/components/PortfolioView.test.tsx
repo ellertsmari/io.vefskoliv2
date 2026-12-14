@@ -124,11 +124,56 @@ describe("PortfolioView", () => {
     const titles = screen
       .getAllByRole("heading", { level: 3 })
       .map((heading) => heading.textContent);
-    expect(titles).toEqual(mockPublicPortfolio.content.projects.map((p) => p.title));
+    expect(titles).toEqual(
+      mockPublicPortfolio.content.projects.map((project) =>
+        project.source === "guideReturn" ? "Submitted project unavailable" : project.title
+      )
+    );
+  });
+
+  it("renders a referenced guide submission from its resolved return data", () => {
+    const portfolio: PublicPortfolio = {
+      content: {
+        ...mockPublicPortfolio.content,
+        projects: [
+          {
+            id: "guide-project-card",
+            source: "guideReturn",
+          },
+        ],
+      },
+      resolvedReturns: {
+        "guide-project-card": {
+          title: "Guide project title",
+          description: "Submitted project description",
+          imageUrl: "https://example.com/submission.png",
+          projectUrl: "https://example.com/source",
+          liveVersion: "https://example.com/live",
+        },
+      },
+    };
+
+    render(<PortfolioView portfolio={portfolio} />);
+
+    expect(
+      screen.getByRole("heading", { name: "Guide project title" })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Submitted project description")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Screenshot of Guide project title" }))
+      .toHaveAttribute("src", "https://example.com/submission.png");
+    expect(screen.getByRole("link", { name: /Live version/ })).toHaveAttribute(
+      "href",
+      "https://example.com/live"
+    );
+    expect(screen.getByRole("link", { name: /Project link/ })).toHaveAttribute(
+      "href",
+      "https://example.com/source"
+    );
   });
 
   it("shows only the project links the student has filled in", () => {
     const [first] = mockPublicPortfolio.content.projects;
+    if (first.source === "guideReturn") throw new Error("Expected a custom project");
     const portfolio: PublicPortfolio = {
       content: {
         ...mockPublicPortfolio.content,
@@ -149,15 +194,18 @@ describe("PortfolioView", () => {
 
   it("shows a Figma link alongside other project links", () => {
     const [first] = mockPublicPortfolio.content.projects;
+    if (first.source === "guideReturn") throw new Error("Expected a custom project");
     render(
       <PortfolioView
         portfolio={{
           content: {
             ...mockPublicPortfolio.content,
-            projects: [{
-              ...first,
-              figmaUrl: "https://www.figma.com/design/example",
-            }],
+            projects: [
+              {
+                ...first,
+                figmaUrl: "https://www.figma.com/design/example",
+              },
+            ],
           },
         }}
       />
@@ -173,6 +221,7 @@ describe("PortfolioView", () => {
 
   it.each([undefined, ""])("hides an empty Figma link: %s", (figmaUrl) => {
     const [first] = mockPublicPortfolio.content.projects;
+    if (first.source === "guideReturn") throw new Error("Expected a custom project");
     render(
       <PortfolioView
         portfolio={{
@@ -190,17 +239,20 @@ describe("PortfolioView", () => {
 
   it("shows a Figma link when it is the only project link", () => {
     const [first] = mockPublicPortfolio.content.projects;
+    if (first.source === "guideReturn") throw new Error("Expected a custom project");
     render(
       <PortfolioView
         portfolio={{
           content: {
             ...mockPublicPortfolio.content,
-            projects: [{
-              ...first,
-              liveUrl: "",
-              githubUrl: "",
-              figmaUrl: "https://www.figma.com/design/example",
-            }],
+            projects: [
+              {
+                ...first,
+                liveUrl: "",
+                githubUrl: "",
+                figmaUrl: "https://www.figma.com/design/example",
+              },
+            ],
           },
         }}
       />
@@ -213,6 +265,7 @@ describe("PortfolioView", () => {
 
   it("shortens a long project description and keeps the full text in a popover", () => {
     const [first] = mockPublicPortfolio.content.projects;
+    if (first.source === "guideReturn") throw new Error("Expected a custom project");
     const longText = `${"A sentence about the project. ".repeat(8)}The end.`;
     const portfolio: PublicPortfolio = {
       content: {
@@ -233,6 +286,7 @@ describe("PortfolioView", () => {
 
   it("shows three technologies and hides the rest behind +N", () => {
     const [first] = mockPublicPortfolio.content.projects;
+    if (first.source === "guideReturn") throw new Error("Expected a custom project");
     const portfolio: PublicPortfolio = {
       content: {
         ...mockPublicPortfolio.content,

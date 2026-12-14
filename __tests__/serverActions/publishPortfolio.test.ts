@@ -9,7 +9,9 @@ import {
 } from "../__mocks__/mongoHandler";
 
 import { auth } from "../../auth";
+import { Types } from "mongoose";
 import { Portfolio } from "models/portfolio";
+import { Return } from "models/return";
 import { publishPortfolio } from "serverActions/portfolio/publish";
 import { mockPortfolioContent } from "utils/portfolio/mockPortfolio";
 import { ErrorMessages } from "utils/errors";
@@ -151,6 +153,10 @@ describe("publishPortfolio", () => {
 
   it("rejects malformed project URLs even when they start with https", async () => {
     const student = await createDummyUser();
+    const [firstProject] = mockPortfolioContent.projects;
+    if (firstProject.source === "guideReturn") {
+      throw new Error("Expected a custom project");
+    }
     (auth as jest.Mock).mockResolvedValue({
       user: { id: student._id.toString() },
     });
@@ -159,12 +165,14 @@ describe("publishPortfolio", () => {
       ...publishInput("malformed-links"),
       content: {
         ...mockPortfolioContent,
-        projects: [{
-          ...mockPortfolioContent.projects[0],
-          liveUrl: "https://",
-          githubUrl: "https://not a url",
-          figmaUrl: "https://",
-        }],
+        projects: [
+          {
+            ...firstProject,
+            liveUrl: "https://",
+            githubUrl: "https://not a url",
+            figmaUrl: "https://",
+          },
+        ],
       },
     });
 
@@ -208,6 +216,11 @@ describe("publishPortfolio", () => {
       user: { id: student._id.toString() },
     });
 
+    const firstMockProject = mockPortfolioContent.projects[0];
+    if (firstMockProject.source === "guideReturn") {
+      throw new Error("Expected a custom project");
+    }
+
     const result = await publishPortfolio({
       ...publishInput("anna-empty"),
       content: {
@@ -223,7 +236,7 @@ describe("publishPortfolio", () => {
         },
         projects: [
           {
-            ...mockPortfolioContent.projects[0],
+            ...firstMockProject,
             description: "",
           },
         ],
@@ -286,6 +299,85 @@ describe("publishPortfolio", () => {
     });
 
     await expect(Portfolio.countDocuments()).resolves.toBe(1);
+  });
+
+  it("rejects a reference to a guide project submitted by someone else", async () => {
+    const student = await createDummyUser();
+    const otherStudent = await createDummyUser();
+    const submission = await Return.create({
+      projectUrl: "https://example.com/source",
+      liveVersion: "https://example.com/live",
+      projectName: "Other Student's project",
+      comment: "A submitted guide project",
+      owner: otherStudent._id,
+      guide: new Types.ObjectId(),
+    });
+    (auth as jest.Mock).mockResolvedValue({
+      user: { id: student._id.toString() },
+    });
+
+    const result = await publishPortfolio({
+      ...publishInput("anna-jonsdottir"),
+      content: {
+        ...mockPortfolioContent,
+        projects: [
+          {
+            id: "return-ref",
+            source: "guideReturn",
+            returnId: submission._id.toString(),
+          },
+        ],
+      },
+    });
+
+    expect(result).toMatchObject({
+      success: false,
+      errors: {
+        "content.projects[0].returnId": [
+          "Select a project you submitted through a guide.",
+        ],
+      },
+    });
+    await expect(Portfolio.countDocuments()).resolves.toBe(0);
+  });
+
+  it("publishes an owned guide submission as a reference without copied project content", async () => {
+    const student = await createDummyUser();
+    const submission = await Return.create({
+      projectUrl: "https://example.com/source",
+      liveVersion: "https://example.com/live",
+      projectName: "My submitted project",
+      comment: "The project's description",
+      owner: student._id,
+      guide: new Types.ObjectId(),
+    });
+    (auth as jest.Mock).mockResolvedValue({
+      user: { id: student._id.toString() },
+    });
+
+    const result = await publishPortfolio({
+      ...publishInput("anna-jonsdottir"),
+      content: {
+        ...mockPortfolioContent,
+        projects: [
+          {
+            id: "return-ref",
+            source: "guideReturn",
+            returnId: submission._id.toString(),
+          },
+        ],
+      },
+    });
+
+    expect(result.success).toBe(true);
+    const saved = await Portfolio.findOne({ studentId: student._id }).lean<{
+      content: { projects: unknown[] };
+    } | null>();
+    expect(saved?.content.projects[0]).toEqual({
+      id: "return-ref",
+      source: "guideReturn",
+      returnId: submission._id.toString(),
+    });
   });
 
   it("returns a field validation error when the slug is already in use", async () => {
@@ -378,6 +470,10 @@ describe("publishPortfolio", () => {
       user: { id: student._id.toString() },
     });
 
+    const [firstProject] = mockPortfolioContent.projects;
+    if (firstProject.source === "guideReturn") {
+      throw new Error("Expected a custom project");
+    }
     const content = {
       ...mockPortfolioContent,
       profile: {
@@ -386,7 +482,7 @@ describe("publishPortfolio", () => {
       },
       projects: [
         {
-          ...mockPortfolioContent.projects[0],
+          ...firstProject,
           imageUrl: "https://example.com/project.jpg",
           liveUrl: "http://example.com/project",
           githubUrl: "https://github.com/student/project",
@@ -408,9 +504,11 @@ describe("publishPortfolio", () => {
 
     expect(result.success).toBe(true);
     if (result.success) {
-      expect(result.data.content.projects[0].figmaUrl).toBe(
-        "https://www.figma.com/design/example"
-      );
+      const [savedProject] = result.data.content.projects;
+      if (savedProject.source === "guideReturn") {
+        throw new Error("Expected a custom project");
+      }
+      expect(savedProject.figmaUrl).toBe("https://www.figma.com/design/example");
     }
 
     const portfolio = await Portfolio.findOne({
@@ -443,6 +541,10 @@ describe("publishPortfolio", () => {
     "accepts optional Figma link %s",
     async (figmaUrl) => {
       const student = await createDummyUser();
+      const [firstProject] = mockPortfolioContent.projects;
+      if (firstProject.source === "guideReturn") {
+        throw new Error("Expected a custom project");
+      }
       (auth as jest.Mock).mockResolvedValue({
         user: { id: student._id.toString() },
       });
@@ -451,13 +553,17 @@ describe("publishPortfolio", () => {
         ...publishInput("figma-link"),
         content: {
           ...mockPortfolioContent,
-          projects: [{ ...mockPortfolioContent.projects[0], figmaUrl }],
+          projects: [{ ...firstProject, figmaUrl }],
         },
       });
 
       expect(result.success).toBe(true);
       const portfolio = await Portfolio.findOne({ studentId: student._id });
-      expect(portfolio?.content.projects[0].figmaUrl).toBe(figmaUrl);
+      const savedProject = portfolio?.content.projects[0];
+      if (savedProject?.source === "guideReturn") {
+        throw new Error("Expected a custom project");
+      }
+      expect(savedProject?.figmaUrl).toBe(figmaUrl);
     }
   );
   it("publishes and saves a hidden portfolio", async () => {

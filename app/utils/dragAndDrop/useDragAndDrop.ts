@@ -72,7 +72,7 @@ const targetId = pointerTargetId.current;
   const handleDragOver = (event: DragEvent<HTMLElement>) => {
     event.preventDefault();
   };
-  
+
   const handleDrop = (targetId: string) => {
     const sourceId = draggedId.current;
 

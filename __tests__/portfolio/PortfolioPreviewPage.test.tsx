@@ -2,6 +2,8 @@ import { render, screen } from "@testing-library/react";
 import { mockLocalDraft } from "utils/portfolio/mockPortfolio";
 import PortfolioPreviewPage from "../../app/LMS/portfolio/preview/page";
 import { getPortfolioStudentId } from "serverActions/portfolio/getPortfolioStudentId";
+import { getMyGuideReturns } from "serverActions/portfolio/getMyGuideReturns";
+import type { StudentGuideReturn } from "serverActions/portfolio/guideReturns";
 
 jest.mock("serverActions/portfolio/getMyPortfolio", () => ({
   getMyPortfolio: jest.fn().mockResolvedValue({ success: true, data: null }),
@@ -15,6 +17,10 @@ jest.mock("serverActions/portfolio/getPortfolioAvatar", () => ({
   getPortfolioAvatar: jest.fn().mockResolvedValue(null),
 }));
 
+jest.mock("serverActions/portfolio/getMyGuideReturns", () => ({
+  getMyGuideReturns: jest.fn(),
+}));
+
 // useDraft imports publish, which loads the real sign-in code.
 jest.mock("serverActions/portfolio/publish", () => ({
   publishPortfolio: jest.fn(),
@@ -23,6 +29,7 @@ jest.mock("serverActions/portfolio/publish", () => ({
 describe("Portfolio preview page", () => {
   beforeEach(() => {
     localStorage.clear();
+    jest.clearAllMocks();
   });
 
   test("shows the student's saved draft with a preview banner", async () => {
@@ -55,5 +62,47 @@ describe("Portfolio preview page", () => {
       "Please sign in to edit your portfolio."
     );
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  test("resolves submitted projects in the standalone draft preview", async () => {
+    const submission: StudentGuideReturn = {
+      id: "return-123",
+      projectName: "Project in private preview",
+      guideTitle: "Web design",
+      moduleNumber: 2,
+      description: "A submitted project.",
+      imageUrl: null,
+      projectUrl: "https://example.com/source",
+      liveVersion: "https://example.com/live",
+    };
+    localStorage.setItem(
+      "portfolio-draft:test-student",
+      JSON.stringify({
+        ...mockLocalDraft,
+        content: {
+          ...mockLocalDraft.content,
+          projects: [
+            {
+              id: "preview-project",
+              source: "guideReturn",
+              returnId: submission.id,
+            },
+          ],
+        },
+      })
+    );
+    jest.mocked(getMyGuideReturns).mockResolvedValue({
+      success: true,
+      data: [submission],
+    });
+
+    render(<PortfolioPreviewPage />);
+
+    expect(
+      await screen.findByRole("heading", {
+        name: submission.projectName,
+      })
+    ).toBeInTheDocument();
+    expect(getMyGuideReturns).toHaveBeenCalledWith([submission.id]);
   });
 });

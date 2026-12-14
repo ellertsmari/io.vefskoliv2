@@ -78,24 +78,35 @@ const projectSchema = new Schema(
       required: true,
     },
 
+    source: {
+      type: Schema.Types.String,
+      enum: ["custom", "guideReturn"],
+      default: "custom",
+      required: true,
+    },
+
+    returnId: {
+      type: Schema.Types.String,
+      required: false,
+    },
+
     title: {
       type: Schema.Types.String,
-      required: true,
+      required: false,
     },
 
     description: {
       type: Schema.Types.String,
-      default: "",
     },
 
     imageUrl: {
       type: Schema.Types.String,
-      default: null,
+      default: undefined,
     },
 
     technologies: {
       type: [Schema.Types.String],
-      default: [],
+      default: undefined,
     },
 
     liveUrl: {

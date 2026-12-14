@@ -5,7 +5,9 @@ import type { PortfolioContent } from "types/portfolioTypes";
 const DESCRIPTION_LENGTH = 155;
 
 /** The page description: the headline and the start of the bio, cut on a whole word. */
-export function portfolioDescription({ profile }: PortfolioContent): string {
+export function portfolioDescription({
+  profile,
+}: Pick<PortfolioContent, "profile">): string {
   const text = [profile.headline, profile.about]
     .map((part) => part.trim().replace(/\s+/g, " "))
     .filter(Boolean)

@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import type { PublicPortfolio } from "types/portfolioTypes";
+import type {
+  GuideReturnResolutionStatus,
+  PublicPortfolio,
+} from "types/portfolioTypes";
 import { Header, type PortfolioTab } from "./Header";
-import { Container, Main, Page} from "./Style";
+import { Container, Main, Page } from "./Style";
 import { Hero } from "./Hero";
 import { Works } from "./Works";
 import { Footer } from "./Footer";
@@ -14,11 +17,17 @@ import { portfolioMono, portfolioSans, portfolioSerif } from "./fonts";
 type Props = {
   portfolio: PublicPortfolio;
   onReorderProjects?: (draggedId: string, targetId: string) => void;
+  guideReturnResolution?: GuideReturnResolutionStatus;
   /* Only the public page passes it; the builder preview has no public link yet. */
   sharePath?: string;
 };
 
-export const PortfolioView = ({ portfolio, sharePath, onReorderProjects }: Props) => {
+export const PortfolioView = ({
+  portfolio,
+  sharePath,
+  onReorderProjects,
+  guideReturnResolution,
+}: Props) => {
   const [activeTab, setActiveTab] = useState<PortfolioTab>("work");
   const scrollToContact = () => {
     document.getElementById("contact")?.scrollIntoView({ behavior: "smooth" });
@@ -43,14 +52,17 @@ export const PortfolioView = ({ portfolio, sharePath, onReorderProjects }: Props
             showPhoto={activeTab === "about"}
           />
           {activeTab === "work" ? (
-            <Works 
-            projects={portfolio.content.projects}
-            onReorderProjects={onReorderProjects}
-        />
+            <Works
+              projects={portfolio.content.projects}
+              resolvedReturns={portfolio.resolvedReturns}
+              onReorderProjects={onReorderProjects}
+              guideReturnResolution={guideReturnResolution}
+            />
           ) : (
-            <About 
-              profile={portfolio.content.profile} 
-              availability={portfolio.content.availability} />
+            <About
+              profile={portfolio.content.profile}
+              availability={portfolio.content.availability}
+            />
           )}
         </Container>
       </Main>

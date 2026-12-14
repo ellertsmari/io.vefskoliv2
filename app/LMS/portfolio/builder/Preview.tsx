@@ -3,11 +3,15 @@
 import { useState } from "react";
 import { FiMonitor, FiSmartphone } from "react-icons/fi";
 import { PortfolioView } from "app/components/portfolio/view/PortfolioView";
+import { useGuideReturnResolution } from "./useGuideReturnResolution";
+import type {
+  LocalDraft,
+  PortfolioTheme,
+  PublicPortfolio,
+} from "types/portfolioTypes";
 import { mockPublicPortfolio } from "utils/portfolio/mockPortfolio";
-import type { LocalDraft, PortfolioTheme, PublicPortfolio } from "types/portfolioTypes";
 import styles from "./Preview.module.css";
 import EmptyState from "./EmptyState";
-
 
 type PreviewProps = {
   draft: LocalDraft;
@@ -16,7 +20,11 @@ type PreviewProps = {
   onStart?: () => void;
 };
 
-const THEMES = ["minimal", "editorial", "studio"] as const satisfies readonly PortfolioTheme[];
+const THEMES = [
+  "minimal",
+  "editorial",
+  "studio",
+] as const satisfies readonly PortfolioTheme[];
 
 const isDraftEmpty = (draft: LocalDraft) => {
   const { profile, availability, projects, contact } = draft.content;
@@ -39,11 +47,23 @@ const isDraftEmpty = (draft: LocalDraft) => {
   );
 };
 
-export default function Preview({ draft, setTheme, onStart, reorderProject, }: PreviewProps) {
-
+export default function Preview({
+  draft,
+  setTheme,
+  onStart,
+  reorderProject,
+}: PreviewProps) {
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
   const [showExample, setShowExample] = useState(false);
-  // The example keeps the student's theme and accent, so a theme can be judged on a full page.
+  const {
+    resolvedReturns,
+    status: resolutionStatus,
+    error: resolutionError,
+  } = useGuideReturnResolution(draft.content.projects);
+  const hasGuideReturns = draft.content.projects.some(
+    (project) => project.source === "guideReturn"
+  );
+
   const previewPortfolio: PublicPortfolio = showExample
     ? {
         content: {
@@ -52,14 +72,14 @@ export default function Preview({ draft, setTheme, onStart, reorderProject, }: P
           accentColor: draft.content.accentColor,
         },
       }
-    : { content: draft.content };
+    : { content: draft.content, resolvedReturns };
+
   return (
     <section className={styles.preview} aria-label="Portfolio preview">
       <div className={styles.toolbar}>
         <div className={styles.previewLabel}>
           <span className={styles.dot} aria-hidden="true" />
           Portfolio preview
-          {/* Not in the Figma toolbar: a quiet link, so the design stays the same. */}
           <button
             type="button"
             className={styles.exampleToggle}
@@ -90,6 +110,11 @@ export default function Preview({ draft, setTheme, onStart, reorderProject, }: P
           </button>
         </div>
       </div>
+      {resolutionError && hasGuideReturns && !showExample && (
+          <p className={styles.resolutionError} role="alert">
+            {resolutionError}
+          </p>
+        )}
       <div className={styles.previewBody}>
         <div
           className={device === "mobile" ? styles.mobile : styles.desktop}
@@ -101,16 +126,22 @@ export default function Preview({ draft, setTheme, onStart, reorderProject, }: P
             <PortfolioView
               portfolio={previewPortfolio}
               onReorderProjects={showExample ? undefined : reorderProject}
+              guideReturnResolution={
+                !showExample && resolutionStatus !== "loaded"
+                  ? resolutionStatus
+                  : undefined
+              }
             />
           )}
         </div>
       </div>
-
-
-      {/* A shortcut to the Theme step: switch themes while looking at the whole page. */}
       <div className={styles.themeBar}>
         <span id="preview-theme-label">Theme</span>
-        <div className={styles.themeButtons} role="group" aria-labelledby="preview-theme-label">
+        <div
+          className={styles.themeButtons}
+          role="group"
+          aria-labelledby="preview-theme-label"
+        >
           {THEMES.map((theme) => (
             <button
               type="button"
@@ -126,4 +157,3 @@ export default function Preview({ draft, setTheme, onStart, reorderProject, }: P
     </section>
   );
 }
-

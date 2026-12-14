@@ -5,13 +5,15 @@ import { generateMetadata } from "../../app/portfolio/[slug]/page";
 import { getPublicPortfolio } from "serverActions/portfolio/getPublicPortfolio";
 import { portfolioDescription } from "utils/portfolio/portfolioDescription";
 import { mockPublicPortfolio } from "utils/portfolio/mockPortfolio";
-import type { PortfolioContent } from "types/portfolioTypes";
+import type { PublicPortfolioContent } from "types/portfolioTypes";
 
 jest.mock("serverActions/portfolio/getPublicPortfolio", () => ({
   getPublicPortfolio: jest.fn(),
 }));
 
-const withProfile = (changes: Partial<PortfolioContent["profile"]>): PortfolioContent => ({
+const withProfile = (
+  changes: Partial<PublicPortfolioContent["profile"]>
+): PublicPortfolioContent => ({
   ...mockPublicPortfolio.content,
   profile: { ...mockPublicPortfolio.content.profile, ...changes },
 });

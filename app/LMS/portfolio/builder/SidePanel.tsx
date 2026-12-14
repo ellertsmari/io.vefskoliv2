@@ -18,9 +18,9 @@ type SidePanelProps = ProfileProps & {
   contactReady: boolean;
   draft: LocalDraft;
   setTheme: (theme: PortfolioTheme) => void;
+  addProject: (project?: PortfolioProject) => void;
   setAccentColor: (color: string) => void;
-  addProject: () => void;
-  updateProject: (id: string, changes: Partial<PortfolioProject>) => void;
+  updateProject: (id: string, project: PortfolioProject) => void;
   removeProject: (id: string) => void;
   reorderProject: (draggedId: string, targetId: string) => void;
   onStepChange: (step: PortfolioStepId) => void;
@@ -81,7 +81,7 @@ export default function SidePanel({
       />
     );
     title = "Choose your best work";
-    description = "Showcase your best work. You can add up to six projects with images, technologies, and links. Drag to change the order.";
+    description = "Select projects from your course submissions or add your own. Choose up to six.";
   } else if (activeStep === "theme") {
     stepContent = (
       <ThemeStep

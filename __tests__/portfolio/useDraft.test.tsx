@@ -417,18 +417,25 @@ describe("useDraft", () => {
     expect(result.current.draft.content.projects).toHaveLength(1);
 
     // Get the ID of the newly created project
-    const projectId = result.current.draft.content.projects[0].id;
+    const addedProject = result.current.draft.content.projects[0];
+    if (addedProject.source === "guideReturn") {
+      throw new Error("Expected a custom project");
+    }
+    const projectId = addedProject.id;
 
     // 2. Update the project's title
     act(() => {
       result.current.updateProject(projectId, {
+        ...addedProject,
         title: "My Portfolio Website",
       });
     });
 
-    expect(result.current.draft.content.projects[0].title).toBe(
-      "My Portfolio Website"
-    );
+    const updatedProject = result.current.draft.content.projects[0];
+    if (updatedProject.source === "guideReturn") {
+      throw new Error("Expected a custom project");
+    }
+    expect(updatedProject.title).toBe("My Portfolio Website");
 
     // Check that the updated project was saved
     await waitFor(() => {
@@ -459,6 +466,50 @@ describe("useDraft", () => {
     });
   });
 
+  test("appends submitted projects without changing the existing project order", async () => {
+    const { result } = renderHook(() => useDraft());
+
+    await waitFor(() => {
+      expect(result.current.isLoaded).toBe(true);
+    });
+
+    act(() => {
+      result.current.addProject({
+        id: "own-first",
+        source: "custom",
+        title: "First own project",
+        description: "",
+        imageUrl: null,
+        technologies: [],
+      });
+      result.current.addProject({
+        id: "submission-first",
+        source: "guideReturn",
+        returnId: "return-first",
+      });
+      result.current.addProject({
+        id: "own-second",
+        source: "custom",
+        title: "Second own project",
+        description: "",
+        imageUrl: null,
+        technologies: [],
+      });
+      result.current.reorderProject("own-second", "submission-first");
+      result.current.addProject({
+        id: "submission-second",
+        source: "guideReturn",
+        returnId: "return-second",
+      });
+    });
+
+    expect(result.current.draft.content.projects.map((project) => project.id)).toEqual([
+      "own-first",
+      "own-second",
+      "submission-first",
+      "submission-second",
+    ]);
+  });
 
   test("saves availability changes and restores the date", async () => {
     const { result, unmount } = renderHook(() => useDraft());

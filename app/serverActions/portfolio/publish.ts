@@ -16,6 +16,34 @@ import {
   success,
 } from "utils/errors";
 import type { MyPortfolioData } from "serverActions/portfolio/getMyPortfolio";
+import {
+  getStudentGuideReturns,
+  type StudentGuideReturn,
+} from "./guideReturns";
+
+const customPortfolioProjectSchema = z
+  .object({
+    id: z.string(),
+    source: z.literal("custom").optional(),
+    title: z.string().trim().min(1, {
+      message: "Every project needs a title (Projects step).",
+    }),
+    description: z.string(),
+    imageUrl: z.string().nullable(),
+    technologies: z.array(z.string()),
+    liveUrl: z.string().optional(),
+    githubUrl: z.string().optional(),
+    figmaUrl: z.string().optional(),
+  })
+  .strict();
+
+const guideReturnPortfolioProjectSchema = z
+  .object({
+    id: z.string(),
+    source: z.literal("guideReturn"),
+    returnId: z.string().min(1),
+  })
+  .strict();
 
 const portfolioContentSchema = z.object({
   profile: z.object({
@@ -33,18 +61,14 @@ const portfolioContentSchema = z.object({
     availableFrom: z.date(),
     lookingFor: z.string(),
   }),
-  projects: z.array(
-    z.object({
-      id: z.string(),
-      title: z.string().trim().min(1, { message: "Every project needs a title (Projects step)." }),
-      description: z.string(),
-      imageUrl: z.string().nullable(),
-      technologies: z.array(z.string()),
-      liveUrl: z.string().optional(),
-      githubUrl: z.string().optional(),
-      figmaUrl: z.string().optional(),
-    })
-  ),
+  projects: z
+    .array(
+      z.union([
+        customPortfolioProjectSchema,
+        guideReturnPortfolioProjectSchema,
+      ])
+    )
+    .max(6, "You can add up to six projects."),
   contact: z.object({
     email: z.string().optional(),
     linkedinUrl: z.string().optional(),
@@ -138,6 +162,45 @@ export async function publishPortfolio(
   }
 
   const content = validated.data.content;
+  const guideReturnReferences = content.projects.flatMap((project, index) =>
+    project.source === "guideReturn"
+      ? [{ index, returnId: project.returnId }]
+      : []
+  );
+
+  if (guideReturnReferences.length > 0) {
+    let availableReturns: StudentGuideReturn[];
+    try {
+      availableReturns = await getStudentGuideReturns(
+        studentId,
+        guideReturnReferences.map(({ returnId }) => returnId)
+      );
+    } catch (error) {
+      return handleActionError(
+        "publishPortfolio:guideReturnReferences",
+        error,
+        ErrorMessages.FAILED_TO_FETCH("your submitted projects")
+      );
+    }
+
+    const availableReturnIds = new Set(availableReturns.map((item) => item.id));
+    const invalidReferences = guideReturnReferences.filter(
+      ({ returnId }) => !availableReturnIds.has(returnId)
+    );
+
+    if (invalidReferences.length > 0) {
+      return invalidInput(
+        new ZodError(
+          invalidReferences.map(({ index }) => ({
+            code: z.ZodIssueCode.custom,
+            path: [`content.projects[${index}].returnId`],
+            message: "Select a project you submitted through a guide.",
+          }))
+        )
+      );
+    }
+  }
+
   const linksToValidate: Array<{
     field: string;
     label: string;
@@ -158,6 +221,8 @@ export async function publishPortfolio(
   }
 
   content.projects.forEach((project, index) => {
+    if (project.source === "guideReturn") return;
+
     if (typeof project.imageUrl === "string") {
       linksToValidate.push({
         field: `content.projects[${index}].imageUrl`,
