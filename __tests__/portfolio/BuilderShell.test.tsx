@@ -57,7 +57,7 @@ describe("Portfolio Builder shell", () => {
     render(<PortfolioBuilderPage />);
     await screen.findByText("Not published yet");
     fireEvent.click(screen.getByRole("button", { name: "Projects" }));
-    fireEvent.click(screen.getByRole("button", { name: /Add Project/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Add your own project/i }));
 
     const figmaUrl = "https://www.figma.com/design/example";
     fireEvent.change(screen.getByRole("textbox", { name: "Figma link" }), {
@@ -79,7 +79,7 @@ describe("Portfolio Builder shell", () => {
     render(<PortfolioBuilderPage />);
     await screen.findByText("Not published yet");
     fireEvent.click(screen.getByRole("button", { name: "Projects" }));
-    fireEvent.click(screen.getByRole("button", { name: /Add Project/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Add your own project/i }));
 
     const input = screen.getByRole("textbox", { name: label });
     const preview = within(screen.getByLabelText("Portfolio preview"));

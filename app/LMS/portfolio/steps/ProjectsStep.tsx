@@ -478,7 +478,7 @@ function ProjectEditor({
         <input
           type="url"
           value={project.figmaUrl ?? ""}
-          onChange={(e) => updateProject(project.id, "figmaUrl", e.target.value)}
+          onChange={(event) => updateProject("figmaUrl", event.target.value)}
           placeholder="https://www.figma.com/design/..."
           aria-invalid={figmaUrlInvalid}
           aria-describedby={figmaUrlInvalid ? `project-${project.id}-figma-error` : undefined}

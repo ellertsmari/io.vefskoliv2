@@ -33,6 +33,7 @@ const customPortfolioProjectSchema = z
     technologies: z.array(z.string()),
     liveUrl: z.string().optional(),
     githubUrl: z.string().optional(),
+    figmaUrl: z.string().optional(),
   })
   .strict();
 
@@ -68,18 +69,6 @@ const portfolioContentSchema = z.object({
       ])
     )
     .max(6, "You can add up to six projects."),
-  projects: z.array(
-    z.object({
-      id: z.string(),
-      title: z.string().trim().min(1, { message: "Every project needs a title (Projects step)." }),
-      description: z.string(),
-      imageUrl: z.string().nullable(),
-      technologies: z.array(z.string()),
-      liveUrl: z.string().optional(),
-      githubUrl: z.string().optional(),
-      figmaUrl: z.string().optional(),
-    })
-  ),
   contact: z.object({
     email: z.string().optional(),
     linkedinUrl: z.string().optional(),

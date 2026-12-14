@@ -194,15 +194,18 @@ describe("PortfolioView", () => {
 
   it("shows a Figma link alongside other project links", () => {
     const [first] = mockPublicPortfolio.content.projects;
+    if (first.source === "guideReturn") throw new Error("Expected a custom project");
     render(
       <PortfolioView
         portfolio={{
           content: {
             ...mockPublicPortfolio.content,
-            projects: [{
-              ...first,
-              figmaUrl: "https://www.figma.com/design/example",
-            }],
+            projects: [
+              {
+                ...first,
+                figmaUrl: "https://www.figma.com/design/example",
+              },
+            ],
           },
         }}
       />
@@ -218,6 +221,7 @@ describe("PortfolioView", () => {
 
   it.each([undefined, ""])("hides an empty Figma link: %s", (figmaUrl) => {
     const [first] = mockPublicPortfolio.content.projects;
+    if (first.source === "guideReturn") throw new Error("Expected a custom project");
     render(
       <PortfolioView
         portfolio={{
@@ -235,17 +239,20 @@ describe("PortfolioView", () => {
 
   it("shows a Figma link when it is the only project link", () => {
     const [first] = mockPublicPortfolio.content.projects;
+    if (first.source === "guideReturn") throw new Error("Expected a custom project");
     render(
       <PortfolioView
         portfolio={{
           content: {
             ...mockPublicPortfolio.content,
-            projects: [{
-              ...first,
-              liveUrl: "",
-              githubUrl: "",
-              figmaUrl: "https://www.figma.com/design/example",
-            }],
+            projects: [
+              {
+                ...first,
+                liveUrl: "",
+                githubUrl: "",
+                figmaUrl: "https://www.figma.com/design/example",
+              },
+            ],
           },
         }}
       />
