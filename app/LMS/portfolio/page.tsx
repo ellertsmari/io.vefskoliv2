@@ -102,7 +102,6 @@ export default function PortfolioBuilderPage() {
             draft={draft}
             setTheme={setTheme}
             reorderProject={reorderProject}
-            onStart={() => setActiveStep("profile")}
           />
         ) : (
           <p role="status">{error || "Loading preview..."}</p>
