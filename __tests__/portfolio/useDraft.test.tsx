@@ -136,6 +136,7 @@ describe("useDraft", () => {
 
     // The server supplies published metadata without replacing local content.
     expect(getMyPortfolio).toHaveBeenCalled();
+    expect(result.current.slug).toBe("anna-published");
     expect(result.current.publishedSlug).toBe("anna-published");
     expect(result.current.visibility).toBe("hidden");
 
@@ -348,7 +349,7 @@ describe("useDraft", () => {
       },
     }));
 
-    const { result } = renderHook(() => useDraft());
+    const { result, unmount } = renderHook(() => useDraft());
     await waitFor(() => {
       expect(result.current.isLoaded).toBe(true);
     });
@@ -366,6 +367,9 @@ describe("useDraft", () => {
     expect(localStorage.getItem("portfolio-draft:test-student")).toBeNull();
     expect(result.current.hasLocalChanges).toBe(false);
     expect(result.current.publishedSlug).toBe("anna-jonsdottir");
+    unmount();
+    act(() => jest.advanceTimersByTime(2000));
+    expect(localStorage.getItem("portfolio-draft:test-student")).toBeNull();
   });
 });
 
@@ -594,6 +598,33 @@ describe("useDraft - Multi-Tab Synchronization (Issue #1)", () => {
     expect(saved.content.profile.headline).toBe("Designer");
     expect(saved.content.profile.location).toBe("Iceland");
   });
+
+  test.each(["unmount", "beforeunload"])(
+    "saves the latest pending edits on %s",
+    async (exit) => {
+      const { result, unmount } = renderHook(() => useDraft());
+
+      await waitFor(() => {
+        expect(result.current.isLoaded).toBe(true);
+      });
+
+      act(() => {
+        result.current.updateProfile({ headline: "First edit" });
+      });
+      act(() => {
+        result.current.updateProfile({ headline: "Latest edit" });
+      });
+
+      expect(localStorage.getItem("portfolio-draft:test-student")).toBeNull();
+      act(() => {
+        if (exit === "unmount") unmount();
+        else window.dispatchEvent(new Event("beforeunload"));
+      });
+
+      const saved = JSON.parse(localStorage.getItem("portfolio-draft:test-student")!);
+      expect(saved.content.profile.headline).toBe("Latest edit");
+    }
+  );
 
   test("detects storage changes from other tabs", async () => {
     const { result } = renderHook(() => useDraft());

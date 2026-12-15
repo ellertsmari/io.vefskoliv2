@@ -170,6 +170,7 @@ export function useDraft() {
         }
 
         if (result.data) {
+          setSlugOverride(result.data.slug);
           setPublishedSlug(result.data.slug);
           setVisibility(result.data.visibility);
 
@@ -428,6 +429,11 @@ export function useDraft() {
     }
   }, [draft, isLoaded, storageKey]);
 
+  const saveDraftRef = useRef(saveDraft);
+  useEffect(() => {
+    saveDraftRef.current = saveDraft;
+  }, [saveDraft]);
+
   // Debounced autosave (Issue 1 fix - reduces write frequency)
   const debouncedSaveDraft = useCallback(() => {
     if (debounceTimerRef.current !== null) {
@@ -499,12 +505,19 @@ export function useDraft() {
     return () => window.removeEventListener("storage", handleStorageChange);
   }, [storageKey, isLoaded, draft.savedAt]);
 
-  // Cleanup debounce timer on unmount
   useEffect(() => {
-    return () => {
+    const flushPendingSave = () => {
       if (debounceTimerRef.current !== null) {
         clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+        saveDraftRef.current();
       }
+    };
+
+    window.addEventListener("beforeunload", flushPendingSave);
+    return () => {
+      window.removeEventListener("beforeunload", flushPendingSave);
+      flushPendingSave();
     };
   }, []);
 
@@ -521,6 +534,11 @@ export function useDraft() {
 
       if (!result.success) {
         return result;
+      }
+
+      if (debounceTimerRef.current !== null) {
+        clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
       }
 
       setSlugOverride(result.data.slug);
