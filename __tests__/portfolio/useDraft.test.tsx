@@ -579,3 +579,15 @@ describe("useDraft", () => {
 });
 
 jest.mock("serverActions/portfolio/getPortfolioAvatar", () => ({ getPortfolioAvatar: jest.fn().mockResolvedValue(null) }));
+
+ test("compares edits with the published content", async () => {
+   jest.mocked(getPortfolioStudentId).mockResolvedValue("status-student");
+   jest.mocked(getMyPortfolio).mockResolvedValue({ success: true, data: { content: { ...mockPortfolioContent, availability: { ...mockPortfolioContent.availability, availableFrom: mockPortfolioContent.availability.availableFrom.toISOString() } }, slug: "anna", visibility: "public", publishedAt: "2026-12-01", updatedAt: "2026-12-01" } });
+   const { result } = renderHook(() => useDraft());
+   await waitFor(() => expect(result.current.isLoaded).toBe(true));
+   expect(result.current.hasUnpublishedChanges).toBe(false);
+   act(() => result.current.updateProfile({ name: "Changed name" }));
+   expect(result.current.hasUnpublishedChanges).toBe(true);
+   act(() => result.current.updateProfile({ name: mockPortfolioContent.profile.name }));
+   expect(result.current.hasUnpublishedChanges).toBe(false);
+ });
