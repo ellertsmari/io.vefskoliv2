@@ -15,8 +15,14 @@ import PublishDialog from "./publish/PublishDialog";
 
 export default function PortfolioBuilderPage() {
   const [activeStep, setActiveStep] = useState<PortfolioStepId>("profile");
+  const [focusNameRequest, setFocusNameRequest] = useState(0);
   const [publishDialogOpen, setPublishDialogOpen] = useState(false);
   const [user, setUser] = useState<PortfolioUser | null>(null);
+
+  useEffect(() => {
+    if (!focusNameRequest || activeStep !== "profile") return;
+    document.getElementById("portfolio-profile-name")?.focus();
+  }, [activeStep, focusNameRequest]);
 
   // The avatar in the top bar: the signed-in student's picture or initials.
   useEffect(() => {
@@ -32,7 +38,7 @@ export default function PortfolioBuilderPage() {
   }, []);
   const siteOrigin =
     typeof window === "undefined" ? "" : window.location.origin;
-  const { 
+  const {
     draft,
     updateProfile,
     updateAvailability,
@@ -56,12 +62,12 @@ export default function PortfolioBuilderPage() {
   } = useDraft();
 
   const publicationStatus = !isLoaded
-  ? "Checking portfolio..."
-  : error
-    ? "Status unavailable"
-    : draft.basedOn
-      ? "Published"
-      : "Not published yet";
+    ? "Checking portfolio..."
+    : error
+      ? "Status unavailable"
+      : draft.basedOn
+        ? "Published"
+        : "Not published yet";
 
   return (
     <main className={styles.builder} aria-label="Portfolio Builder">
@@ -102,11 +108,14 @@ export default function PortfolioBuilderPage() {
             draft={draft}
             setTheme={setTheme}
             reorderProject={reorderProject}
+            onStart={() => {
+              setActiveStep("profile");
+              setFocusNameRequest((request) => request + 1);
+            }}
           />
         ) : (
           <p role="status">{error || "Loading preview..."}</p>
         )}
-
       </div>
 
       <PublishDialog

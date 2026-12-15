@@ -17,6 +17,7 @@ type PreviewProps = {
   draft: LocalDraft;
   setTheme: (theme: PortfolioTheme) => void;
   reorderProject?: (draggedId: string, targetId: string) => void;
+  onStart?: () => void;
 };
 
 const THEMES = [
@@ -49,6 +50,7 @@ const isDraftEmpty = (draft: LocalDraft) => {
 export default function Preview({
   draft,
   setTheme,
+  onStart,
   reorderProject,
 }: PreviewProps) {
   const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
@@ -119,7 +121,7 @@ export default function Preview({
           data-device={device}
         >
           {!showExample && isDraftEmpty(draft) ? (
-            <EmptyState />
+            <EmptyState onStart={onStart} />
           ) : (
             <PortfolioView
               portfolio={previewPortfolio}

@@ -2,7 +2,11 @@
 
 import styles from "./EmptyState.module.css";
 
-export function EmptyState() {
+type EmptyStateProps = {
+  onStart?: () => void;
+};
+
+export function EmptyState({ onStart }: EmptyStateProps) {
   return (
     <div className={styles.emptyState} role="status">
       <h2>Welcome! Your portfolio is empty.</h2>
@@ -10,6 +14,11 @@ export function EmptyState() {
         Add your profile, choose your best work, pick a theme, and share how
         people can reach you.
       </p>
+      {onStart && (
+        <button type="button" onClick={onStart}>
+          Start with your profile
+        </button>
+      )}
     </div>
   );
 }

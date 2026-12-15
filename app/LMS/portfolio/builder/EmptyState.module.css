@@ -24,10 +24,31 @@
 
 .emptyState p {
   max-width: 390px;
-  margin: 12px 0;
+  margin: 12px 0 20px;
   color: var(--primary-black-60);
   font-size: var(--text-sm);
   line-height: 1.55;
+}
+
+.emptyState button {
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--primary-black-100);
+  border-radius: var(--radius-md);
+  background: var(--primary-black-100);
+  color: var(--primary-white);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.emptyState button:hover {
+  opacity: 0.86;
+}
+
+.emptyState button:focus-visible {
+  outline: 2px solid var(--theme-module3-100);
+  outline-offset: 3px;
 }
 
 @media (max-width: 700px) {
