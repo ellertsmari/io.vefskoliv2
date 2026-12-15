@@ -103,7 +103,7 @@ export default function ProfileStep({ profile, availability, updateProfile, upda
 
       <label className={styles.field}>
         <span>Name</span>
-        <input value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" />
+        <input id="portfolio-profile-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" />
       </label>
 
       <div className={styles.twoColumns}>
