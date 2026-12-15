@@ -1,13 +1,28 @@
+import { useState } from "react";
+import { mockLocalDraft } from "../../app/utils/portfolio/mockPortfolio";
 import { fireEvent, render, screen } from "@testing-library/react";
 import ProfileStep from "../../app/LMS/portfolio/steps/ProfileStep";
 
 jest.mock("UIcomponents/imageUpload/ImageUploadField", () => ({
-  ImageUploadField: () => <div>Profile photo upload</div>,
+  ImageUploadField: ({ onChange }: { onChange: (value: string) => void }) => <div>Profile photo upload<button onClick={() => onChange("")}>Remove photo</button></div>,
 }));
 
+function ControlledProfile() {
+  const [profile, setProfile] = useState({ ...mockLocalDraft.content.profile, name: "", headline: "", tagline: "", about: "", photoUrl: null, skills: [], languages: [] } as typeof mockLocalDraft.content.profile);
+  const [availability, setAvailability] = useState({ ...mockLocalDraft.content.availability, openToInternships: false });
+  return <ProfileStep profile={profile} availability={availability} updateProfile={(changes) => setProfile((previous) => ({ ...previous, ...changes }))} updateAvailability={(changes) => setAvailability((previous) => ({ ...previous, ...changes }))} />;
+}
+
 describe("Profile step", () => {
+  test("removing a photo saves null", () => {
+    const updateProfile = jest.fn();
+    render(<ProfileStep profile={mockLocalDraft.content.profile} availability={mockLocalDraft.content.availability} updateProfile={updateProfile} updateAvailability={jest.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Remove photo" }));
+    expect(updateProfile).toHaveBeenCalledWith({ photoUrl: null });
+  });
+
   test("shows fields and example information", () => {
-    render(<ProfileStep />);
+    render(<ControlledProfile />);
     expect(screen.getByLabelText("Name")).toBeInTheDocument();
     expect(screen.getByLabelText("Role / headline")).toBeInTheDocument();
     expect(screen.getByLabelText("Second line")).toBeInTheDocument();
@@ -22,7 +37,7 @@ describe("Profile step", () => {
   });
 
   test("limits About Me to 1000 words", () => {
-    render(<ProfileStep />);
+    render(<ControlledProfile />);
     const about = screen.getByLabelText(/About me/) as HTMLTextAreaElement;
     fireEvent.change(about, { target: { value: "hello ".repeat(1000) } });
     expect(screen.getByText("1000 / 1000 words")).toBeInTheDocument();
@@ -31,7 +46,7 @@ describe("Profile step", () => {
   });
 
   test("adds and removes languages without duplicates", () => {
-    render(<ProfileStep />);
+    render(<ControlledProfile />);
     const language = screen.getByRole("textbox", { name: "New language" });
     const add = screen.getByRole("button", { name: "+ Add language" });
     fireEvent.change(language, { target: { value: "English" } });
@@ -44,7 +59,7 @@ describe("Profile step", () => {
   });
 
   test("adds and removes skills without duplicates", () => {
-    render(<ProfileStep />);
+    render(<ControlledProfile />);
     const skill = screen.getByRole("textbox", { name: "New skill" });
     const add = screen.getByRole("button", { name: "+ Add" });
     fireEvent.change(skill, { target: { value: "React" } });

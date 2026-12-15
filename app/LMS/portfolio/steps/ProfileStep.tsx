@@ -8,25 +8,21 @@ import styles from "./ProfileStep.module.css";
 import type { PortfolioContent } from "types/portfolioTypes";
 
 export type ProfileProps = {
-  profile?: PortfolioContent["profile"];
-  availability?: PortfolioContent["availability"];
-  updateProfile?: (changes: Partial<PortfolioContent["profile"]>) => void;
-  updateAvailability?: (changes: Partial<PortfolioContent["availability"]>) => void;
+  profile: PortfolioContent["profile"];
+  availability: PortfolioContent["availability"];
+  updateProfile: (changes: Partial<PortfolioContent["profile"]>) => void;
+  updateAvailability: (changes: Partial<PortfolioContent["availability"]>) => void;
 };
 
-export default function ProfileStep({ profile, availability, updateProfile, updateAvailability }: ProfileProps = {}) {
-  const [localName, setLocalName] = useState<string>("");
-  const name = profile?.name ?? localName;
-  function setName(value: string) { setLocalName(value); updateProfile?.({ name: value }); }
-  const [localHeadline, setLocalHeadline] = useState<string>("");
-  const headline = profile?.headline ?? localHeadline;
-  function setHeadline(value: string) { setLocalHeadline(value); updateProfile?.({ headline: value }); }
-  const [localTagline, setLocalTagline] = useState<string>("");
-  const tagline = profile?.tagline ?? localTagline;
-  function setTagline(value: string) { setLocalTagline(value); updateProfile?.({ tagline: value }); }
-  const [localAbout, setLocalAbout] = useState<string>("");
-  const about = profile?.about ?? localAbout;
-  function setAbout(value: string) { setLocalAbout(value); updateProfile?.({ about: value }); }
+export default function ProfileStep({ profile, availability, updateProfile, updateAvailability }: ProfileProps) {
+  const name = profile.name;
+  function setName(value: string) { updateProfile({ name: value }); }
+  const headline = profile.headline;
+  function setHeadline(value: string) { updateProfile({ headline: value }); }
+  const tagline = profile.tagline;
+  function setTagline(value: string) { updateProfile({ tagline: value }); }
+  const about = profile.about;
+  function setAbout(value: string) { updateProfile({ about: value }); }
   const aboutWordCount = (about.match(/\S+/g) || []).length;
 
   function updateAbout(text: string) {
@@ -34,32 +30,24 @@ export default function ProfileStep({ profile, availability, updateProfile, upda
       setAbout(text);
     }
   }
-  const [localPhotoUrl, setLocalPhotoUrl] = useState<string>("");
-  const photoUrl = profile ? (profile.photoUrl ?? "") : localPhotoUrl;
-  function setPhotoUrl(value: string) { setLocalPhotoUrl(value); updateProfile?.({ photoUrl: value }); }
-  const [localLocation, setLocalLocation] = useState<string>("");
-  const location = profile?.location ?? localLocation;
-  function setLocation(value: string) { setLocalLocation(value); updateProfile?.({ location: value }); }
-  const [localLanguages, setLocalLanguages] = useState<string[]>([]);
-  const languages = profile?.languages ?? localLanguages;
-  function setLanguages(value: string[]) { setLocalLanguages(value); updateProfile?.({ languages: value }); }
+  const photoUrl = profile.photoUrl ?? "";
+  function setPhotoUrl(value: string) { updateProfile({ photoUrl: value || null }); }
+  const location = profile.location;
+  function setLocation(value: string) { updateProfile({ location: value }); }
+  const languages = profile.languages;
+  function setLanguages(value: string[]) { updateProfile({ languages: value }); }
   const [newLanguage, setNewLanguage] = useState("");
-  const [localSkills, setLocalSkills] = useState<string[]>([]);
-  const skills = profile?.skills ?? localSkills;
-  function setSkills(value: string[]) { setLocalSkills(value); updateProfile?.({ skills: value }); }
+  const skills = profile.skills;
+  function setSkills(value: string[]) { updateProfile({ skills: value }); }
   const [newSkill, setNewSkill] = useState("");
-  const [localOpenToInternships, setLocalOpenToInternships] = useState<boolean>(false);
-  const openToInternships = availability?.openToInternships ?? localOpenToInternships;
-  function setOpenToInternships(value: boolean) { setLocalOpenToInternships(value); updateAvailability?.({ openToInternships: value }); }
-  const [localAvailableFrom, setLocalAvailableFrom] = useState("");
-  const availableFrom = availability ? new Date(availability.availableFrom).toISOString().slice(0, 7) : localAvailableFrom;
+  const openToInternships = availability.openToInternships;
+  function setOpenToInternships(value: boolean) { updateAvailability({ openToInternships: value }); }
+  const availableFrom = new Date(availability.availableFrom).toISOString().slice(0, 7);
   function setAvailableFrom(value: string) {
-    setLocalAvailableFrom(value);
-    if (value) updateAvailability?.({ availableFrom: new Date(value + "-01T00:00:00Z") });
+    if (value) updateAvailability({ availableFrom: new Date(value + "-01T00:00:00Z") });
   }
-  const [localLookingFor, setLocalLookingFor] = useState<string>("");
-  const lookingFor = availability?.lookingFor ?? localLookingFor;
-  function setLookingFor(value: string) { setLocalLookingFor(value); updateAvailability?.({ lookingFor: value }); }
+  const lookingFor = availability.lookingFor;
+  function setLookingFor(value: string) { updateAvailability({ lookingFor: value }); }
 
   function addSkill() {
     const skill = newSkill.trim();
