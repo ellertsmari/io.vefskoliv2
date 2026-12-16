@@ -371,3 +371,30 @@
 @media (prefers-reduced-motion: reduce) {
   .successCheck { animation: none; }
 }
+
+.successCheck { position: relative; }
+.confetti, .confettiSecond {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: confettiBurst 1.2s ease-out both;
+}
+.confetti::before, .confettiSecond::before {
+  content: "";
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 4px;
+  height: 4px;
+  border-radius: 1px;
+  box-shadow: -15px -8px var(--accent-amber-100), 15px -8px var(--accent-green-100), -12px 12px var(--accent-green-100), 12px 12px var(--accent-amber-100);
+}
+.confettiSecond { rotate: 45deg; }
+@keyframes confettiBurst {
+  0% { transform: scale(0.3); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti, .confettiSecond { display: none; animation: none; }
+}
