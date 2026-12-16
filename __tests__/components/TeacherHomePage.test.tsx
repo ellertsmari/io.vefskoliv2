@@ -85,6 +85,37 @@ describe("TeacherHomePage grading queue", () => {
     );
   });
 
+  it("starts the slider from the rubric and shows what the grade leads to", async () => {
+    // Two sentences, about 150 characters: "very short, less than a
+    // paragraph" in the rubric. The slider used to start this at 6.
+    const short = {
+      ...ungradedReview("r1", "Aretha"),
+      comment:
+        "GREAT JOB this is a great idea that we often need in our daily lives and it helps us save time and know where the parking is in advance of the trip.",
+    };
+    (getUngradedReviewCount as jest.Mock).mockResolvedValue(1);
+    (getUngradedReviews as jest.Mock).mockResolvedValue([short]);
+
+    render(<TeacherHomePage />);
+    await screen.findByText("1 review waiting to be graded");
+    fireEvent.click(screen.getByText("Grade reviews"));
+    await screen.findByText("Grade Reviews");
+
+    const slider = screen.getByRole("slider");
+    expect(slider).toHaveValue("4");
+    expect(screen.getByText(/^4\/10 — Barely helpful/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/guide grade: 7 \(5 for returning \+ 2 for reviews\)/)
+    ).toBeInTheDocument();
+
+    // A review grade is not the guide grade: 6 here is 8 on the guide.
+    fireEvent.change(slider, { target: { value: "6" } });
+    expect(screen.getByText(/^6\/10 — Helpful/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/guide grade: 8 \(5 for returning \+ 3 for reviews\)/)
+    ).toBeInTheDocument();
+  });
+
   it("re-syncs the card when the modal loads a changed queue", async () => {
     // Another teacher graded two reviews since this page was loaded.
     (getUngradedReviewCount as jest.Mock).mockResolvedValue(3);

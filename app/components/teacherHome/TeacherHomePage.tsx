@@ -12,6 +12,11 @@ import {
   UngradedReviewWithDetails,
 } from "serverActions/getUngradedReviews";
 import { returnGrade } from "serverActions/returnGrade";
+import {
+  reviewGradeMeaning,
+  reviewGradeOutcome,
+  suggestReviewGrade,
+} from "constants/peerReview";
 import { getAnalyticsHeadline } from "serverActions/getAnalyticsHeadline";
 import type { AnalyticsHeadline } from "types/analyticsTypes";
 import { MeetingsPanel } from "./MeetingsPanel";
@@ -47,6 +52,7 @@ import {
   GradeInputContainer,
   GradeSlider,
   GradeValue,
+  GradeMeaning,
   SubmitGradeButton,
   EmptyGradingState,
   ProjectLinks,
@@ -114,17 +120,6 @@ const analyticsLine = (headline: AnalyticsHeadline | null) => {
   return `${count(visitors, "visitor")}, ${count(views, "view")} in the last ${days} days`;
 };
 
-// Calculate suggested grade based on review comment length
-const calculateSuggestedGrade = (comment: string): number => {
-  const length = comment.length;
-  if (length >= 800) return 10;
-  if (length >= 500) return 9;
-  if (length >= 300) return 8;
-  if (length >= 200) return 7;
-  if (length >= 100) return 6;
-  return 5;
-};
-
 const GradingReviewItem = ({
   review,
   onGraded
@@ -132,7 +127,7 @@ const GradingReviewItem = ({
   review: UngradedReviewWithDetails;
   onGraded: (reviewId: string) => void;
 }) => {
-  const [grade, setGrade] = useState(() => calculateSuggestedGrade(review.comment));
+  const [grade, setGrade] = useState(() => suggestReviewGrade(review.comment));
   const [state, formAction, isPending] = useActionState(returnGrade, undefined);
 
   useEffect(() => {
@@ -185,6 +180,10 @@ const GradingReviewItem = ({
           {isPending ? 'Saving...' : 'Grade'}
         </SubmitGradeButton>
       </GradeInputContainer>
+      <GradeMeaning>
+        <span>{reviewGradeMeaning(grade)}</span>
+        <span>{reviewGradeOutcome(grade)}</span>
+      </GradeMeaning>
       {state && !state.success && (
         <GradeErrorText>Error: {state.message}</GradeErrorText>
       )}

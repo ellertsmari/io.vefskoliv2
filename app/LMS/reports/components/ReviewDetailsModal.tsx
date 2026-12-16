@@ -3,7 +3,11 @@ import { returnFieldsFor } from "utils/returnFields";
 import { ExtendedGuideInfo } from "types/guideTypes";
 import { ReviewDocument, GradedReviewDocument } from "models/review";
 import { returnGrade } from "serverActions/returnGrade";
-import { reviewGradeMeaning } from "constants/peerReview";
+import {
+  reviewGradeMeaning,
+  reviewGradeOutcome,
+  suggestReviewGrade,
+} from "constants/peerReview";
 import MarkdownReader from "UIcomponents/markdown/reader";
 import {
   ModalWrapper,
@@ -48,7 +52,9 @@ interface GradeAdjustmentProps {
 
 const GradeAdjustment = ({ review, currentGrade, onGradeUpdated }: GradeAdjustmentProps) => {
   const [isEditing, setIsEditing] = useState(false);
-  const [tempGrade, setTempGrade] = useState(currentGrade ?? 5);
+  // An ungraded review starts where the grading queue starts it.
+  const suggestedGrade = suggestReviewGrade(review.comment);
+  const [tempGrade, setTempGrade] = useState(currentGrade ?? suggestedGrade);
   const [savedGrade, setSavedGrade] = useState(currentGrade);
   const [state, formAction, isPending] = useActionState(returnGrade, undefined);
 
@@ -125,6 +131,8 @@ const GradeAdjustment = ({ review, currentGrade, onGradeUpdated }: GradeAdjustme
       />
       <GradeTooltip>
         {reviewGradeMeaning(tempGrade)}
+        <br />
+        {reviewGradeOutcome(tempGrade)}
       </GradeTooltip>
       <div>
         <SaveGradeButton
@@ -136,7 +144,7 @@ const GradeAdjustment = ({ review, currentGrade, onGradeUpdated }: GradeAdjustme
         <EditButton
           onClick={() => {
             setIsEditing(false);
-            setTempGrade(savedGrade ?? 5);
+            setTempGrade(savedGrade ?? suggestedGrade);
           }}
           style={{ marginLeft: '0.5rem' }}
         >

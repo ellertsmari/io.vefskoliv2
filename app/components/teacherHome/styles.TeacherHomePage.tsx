@@ -290,6 +290,17 @@ export const GradeValue = styled.span`
   text-align: center;
 `;
 
+/** Under the slider: what the chosen grade means and what it does. */
+export const GradeMeaning = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  color: var(--primary-black-60);
+`;
+
 export const SubmitGradeButton = styled.button`
   background: var(--primary-black-100);
   color: var(--primary-white);
