@@ -627,3 +627,5 @@ describe("Portfolio Builder shell", () => {
     expect(saved.content?.projects ?? []).toHaveLength(0);
   });
 });
+
+ jest.mock("serverActions/portfolio/deletePortfolio", () => ({ deletePortfolio: jest.fn() }));

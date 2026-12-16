@@ -54,6 +54,7 @@ export default function PortfolioBuilderPage() {
     reorderProject,
     isPublishing,
     publishDraftResult,
+    deletePublishedPortfolio,
     slug,
     setSlug,
     publishedSlug,
@@ -129,6 +130,7 @@ export default function PortfolioBuilderPage() {
         siteOrigin={siteOrigin}
         onClose={() => setPublishDialogOpen(false)}
         onPublish={publishDraftResult}
+        onDelete={deletePublishedPortfolio}
       />
     </main>
   );

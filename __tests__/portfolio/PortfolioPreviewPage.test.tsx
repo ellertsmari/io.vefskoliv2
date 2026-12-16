@@ -106,3 +106,5 @@ describe("Portfolio preview page", () => {
     expect(getMyGuideReturns).toHaveBeenCalledWith([submission.id]);
   });
 });
+
+ jest.mock("serverActions/portfolio/deletePortfolio", () => ({ deletePortfolio: jest.fn() }));

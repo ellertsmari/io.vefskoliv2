@@ -6,6 +6,7 @@ import { getMyPortfolio } from "serverActions/portfolio/getMyPortfolio";
 import { useCallback, useEffect, useState } from "react";
 import { getPortfolioAvatar } from "serverActions/portfolio/getPortfolioAvatar";
 import { getPortfolioStudentId } from "serverActions/portfolio/getPortfolioStudentId";
+import { deletePortfolio } from "serverActions/portfolio/deletePortfolio";
 import { publishPortfolio } from "serverActions/portfolio/publish";
 import { failure, type ActionResult } from "utils/errors";
 import { reorderItems } from "../../../utils/dragAndDrop/reorderItems";
@@ -153,6 +154,7 @@ export function useDraft() {
         }
 
         if (!result.data) {
+          if (hasLocalDraft) return;
           const avatar = await getPortfolioAvatar().catch(() => null);
           if (!active) return;
           if (avatar) setDraft(previous => ({
@@ -470,6 +472,30 @@ export function useDraft() {
       setIsPublishing(false);
     }
   };
+  const deletePublishedPortfolio = async (): Promise<ActionResult> => {
+    if (!storageKey || !publishedSlug) return failure("No published portfolio to delete.");
+    const retainedDraft = { ...draft, basedOn: null, savedAt: new Date().toISOString() };
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(retainedDraft));
+    } catch {
+      return failure("Could not preserve your local draft. Your portfolio was not deleted.");
+    }
+    setIsPublishing(true);
+    try {
+      const result = await deletePortfolio();
+      if (!result.success) return result;
+      setPublishedSlug(null);
+      setPublishedContent(null);
+      setDraft(retainedDraft);
+      setHasLocalChanges(true);
+      return result;
+    } catch {
+      return failure("Could not delete your portfolio.");
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
   const publishDraft = async (): Promise<boolean> =>
     (await publishDraftResult()).success;
 
@@ -497,6 +523,7 @@ export function useDraft() {
     isPublishing,
     publishDraft,
     publishDraftResult,
+    deletePublishedPortfolio,
     slug,
     setSlug,
     publishedSlug,

@@ -591,3 +591,5 @@ jest.mock("serverActions/portfolio/getPortfolioAvatar", () => ({ getPortfolioAva
    act(() => result.current.updateProfile({ name: mockPortfolioContent.profile.name }));
    expect(result.current.hasUnpublishedChanges).toBe(false);
  });
+
+ jest.mock("serverActions/portfolio/deletePortfolio", () => ({ deletePortfolio: jest.fn() }));

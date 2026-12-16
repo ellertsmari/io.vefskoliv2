@@ -19,6 +19,7 @@ type PublishDialogProps = {
   onVisibilityChange: (visibility: "public" | "hidden") => void;
   siteOrigin: string;
   onClose: () => void;
+  onDelete?: () => Promise<ActionResult>;
   onPublish: () => Promise<ActionResult<{ slug: string }>>;
 };
 
@@ -32,7 +33,10 @@ export default function PublishDialog({
   siteOrigin,
   onClose,
   onPublish,
+  onDelete,
 }: PublishDialogProps) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleted, setDeleted] = useState(false);
   const [isPublishing, setIsPublishing] = useState(false);
   const [actionResult, setActionResult] =
     useState<ActionResult<{ slug: string }> | null>(null);
@@ -46,6 +50,8 @@ export default function PublishDialog({
   const closeDialog = useCallback(() => {
     if (isPublishing) return;
 
+    setConfirmDelete(false);
+    setDeleted(false);
     setActionResult(null);
     setRequestError(null);
     setAcknowledgedSlugChange(false);
@@ -100,7 +106,8 @@ export default function PublishDialog({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (slugChanged && !acknowledgedSlugChange) return;
+    if (isPublishing || confirmDelete || (slugChanged && !acknowledgedSlugChange)) return;
+    setDeleted(false);
 
     setIsPublishing(true);
     setActionResult(null);
@@ -112,6 +119,23 @@ export default function PublishDialog({
       setRequestError(
         error instanceof Error ? error.message : "Publishing failed."
       );
+    } finally {
+      setIsPublishing(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!onDelete || isPublishing) return;
+    setIsPublishing(true);
+    setRequestError(null);
+    try {
+      const result = await onDelete();
+      if (!result.success) { setRequestError(result.message); return; }
+      setActionResult(null);
+      setConfirmDelete(false);
+      setDeleted(true);
+    } catch {
+      setRequestError("Could not delete your portfolio.");
     } finally {
       setIsPublishing(false);
     }
@@ -291,6 +315,18 @@ export default function PublishDialog({
             </div>
           )}
 
+          {deleted && <p role="status">Portfolio deleted. Your local draft is still saved.</p>}
+          {publishedUrl && onDelete && (
+            <div className={styles.warning}>
+              {confirmDelete ? (
+                <>
+                  <p>This cannot be undone. Your published page will be removed, but your local draft stays so you can publish again later.</p>
+                  <button type="button" className={styles.secondaryButton} disabled={isPublishing} onClick={() => setConfirmDelete(false)}>Cancel</button>
+                  <button type="button" className={styles.secondaryButton} disabled={isPublishing} onClick={handleDelete}>Confirm deletion</button>
+                </>
+              ) : <button type="button" className={styles.secondaryButton} disabled={isPublishing} onClick={() => setConfirmDelete(true)}>Delete my portfolio</button>}
+            </div>
+          )}
           <footer className={styles.footer}>
             <button
               className={styles.secondaryButton}
@@ -304,7 +340,7 @@ export default function PublishDialog({
               className={styles.primaryButton}
               type="submit"
               disabled={
-                isPublishing ||
+                isPublishing || confirmDelete ||
                 (slugChanged && !acknowledgedSlugChange) ||
                 slug.length === 0
               }
