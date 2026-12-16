@@ -57,6 +57,7 @@ export default function PortfolioBuilderPage() {
     slug,
     setSlug,
     publishedSlug,
+    hasUnpublishedChanges,
     visibility,
     setVisibility,
   } = useDraft();
@@ -65,8 +66,8 @@ export default function PortfolioBuilderPage() {
     ? "Checking portfolio..."
     : error
       ? "Status unavailable"
-      : draft.basedOn
-        ? "Published"
+      : publishedSlug
+        ? hasUnpublishedChanges ? "Unpublished changes" : "Published"
         : "Not published yet";
 
   return (
