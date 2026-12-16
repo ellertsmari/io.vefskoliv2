@@ -14,19 +14,6 @@
   text-align: center;
 }
 
-.mark {
-  display: grid;
-  width: 56px;
-  height: 56px;
-  margin-bottom: 20px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--theme-module3-10);
-  color: var(--theme-module3-hover);
-  font-size: 32px;
-  line-height: 1;
-}
-
 .emptyState h2 {
   margin: 0;
   color: var(--primary-black-100);

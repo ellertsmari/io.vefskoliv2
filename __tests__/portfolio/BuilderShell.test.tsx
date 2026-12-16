@@ -528,7 +528,7 @@ describe("Portfolio Builder shell", () => {
     expect(await screen.findByText("Not published yet")).toBeInTheDocument();
   });
 
-  test("shows a first-time empty state and starts profile editing", async () => {
+  test("starts profile editing from the empty state and focuses the name field", async () => {
     let resolveAvatar!: (avatar: string) => void;
     const avatarResponse = new Promise<string>((resolve) => {
       resolveAvatar = resolve;
@@ -546,9 +546,13 @@ describe("Portfolio Builder shell", () => {
         name: "Welcome! Your portfolio is empty.",
       })
     ).toBeInTheDocument();
+    expect(screen.queryByText("+")).not.toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole("button", { name: "Projects" }));
+    expect(screen.getByRole("heading", { name: "Choose your best work" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Start with your profile" }));
-    expect(screen.getByRole("heading", { name: "Tell your story" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Tell your story" })).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText("Name")).toHaveFocus());
   });
 
   test("Preview opens the draft preview in a new tab", async () => {
