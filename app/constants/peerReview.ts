@@ -129,3 +129,61 @@ export const REVIEW_GRADE_MEANINGS: string[] = Array.from(
   { length: MAX_GRADE },
   (_, index) => reviewGradeMeaning(index + 1)
 );
+
+/** Points a guide is worth for being returned, before any review points. */
+export const RETURN_POINTS = 5;
+
+/**
+ * The guide grade for a student whose counted review grades average
+ * `reviewGradeAverage`: the return points plus the review half.
+ *
+ * The review grade is on a 0-10 scale and the review half of the guide grade
+ * is worth up to 5 points, so rescaling is just halving:
+ * (reviewGradeAverage / 10) * 5 === reviewGradeAverage / 2.
+ *
+ * This is the one definition of that sum. `calculateGrade` uses it for the
+ * real grade and the teacher's grading slider uses it to show what a review
+ * grade does to the guide grade, so the two cannot drift apart.
+ */
+export const guideGradeForReviewAverage = (
+  reviewGradeAverage: number
+): number =>
+  Math.round((RETURN_POINTS + reviewGradeAverage / 2) * 10) / 10;
+
+/**
+ * What a review grade does to the reviewer's guide grade, in one line for the
+ * teacher who is choosing it. A review grade is not the guide grade: a 6 here
+ * is a guide grade of 8.
+ */
+export const reviewGradeOutcome = (grade: number): string => {
+  const reviewPoints = Math.round((grade / 2) * 10) / 10;
+  return `Reviewer's guide grade: ${guideGradeForReviewAverage(grade)} (${RETURN_POINTS} for returning + ${reviewPoints} for reviews), if their other review gets the same grade.`;
+};
+
+/**
+ * Where the grading slider starts, by the length of the review in characters.
+ * Longest first; the first row the review reaches is used.
+ *
+ * Length is the only thing that can be read off a review without a teacher,
+ * so this follows the part of the rubric that is about length: a review that
+ * is "very short, less than a paragraph" starts in the 3–4 band, not at 5 or
+ * 6. It stops at 9, because length alone never shows an exceptional review.
+ * It is a starting point for the teacher, who reads the review and moves it.
+ */
+const SUGGESTED_GRADE_BY_LENGTH: { minLength: number; grade: number }[] = [
+  { minLength: 900, grade: 9 },
+  { minLength: 650, grade: 8 },
+  { minLength: 450, grade: 7 },
+  { minLength: 300, grade: 6 },
+  { minLength: 200, grade: 5 },
+  { minLength: 100, grade: 4 },
+  { minLength: 50, grade: 3 },
+  { minLength: 0, grade: 2 },
+];
+
+/** The grade the slider starts at for a review that has not been graded. */
+export const suggestReviewGrade = (comment: string): number => {
+  const length = comment.trim().length;
+  const row = SUGGESTED_GRADE_BY_LENGTH.find((r) => length >= r.minLength);
+  return row ? row.grade : 2;
+};
