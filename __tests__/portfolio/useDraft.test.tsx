@@ -590,4 +590,19 @@ jest.mock("serverActions/portfolio/getPortfolioAvatar", () => ({ getPortfolioAva
    expect(result.current.hasUnpublishedChanges).toBe(true);
    act(() => result.current.updateProfile({ name: mockPortfolioContent.profile.name }));
    expect(result.current.hasUnpublishedChanges).toBe(false);
- });
+ 
+});
+
+ test("remembers a Theme visit after reload", async () => {
+  localStorage.clear();
+  jest.mocked(getPortfolioStudentId).mockResolvedValue("test-student");
+  jest.mocked(getMyPortfolio).mockResolvedValue({ success: true, data: null });
+  const first = renderHook(() => useDraft());
+  await waitFor(() => expect(first.result.current.isLoaded).toBe(true));
+  act(() => first.result.current.markThemeVisited());
+  await waitFor(() => expect(JSON.parse(localStorage.getItem("portfolio-draft:test-student") || "{}").themeVisited).toBe(true));
+  first.unmount();
+  const second = renderHook(() => useDraft());
+  await waitFor(() => expect(second.result.current.isLoaded).toBe(true));
+  expect(second.result.current.draft.themeVisited).toBe(true);
+});
