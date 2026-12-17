@@ -8,6 +8,15 @@
   height: 100dvh;
 }
 
+.notice {
+  margin: 0;
+  padding: 10px 24px;
+  background: var(--theme-module3-10);
+  color: var(--theme-module3-hover);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
 .workspace {
   display: flex;
   flex: 1;

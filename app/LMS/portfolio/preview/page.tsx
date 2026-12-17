@@ -6,7 +6,8 @@ import { PortfolioView } from "app/components/portfolio/view/PortfolioView";
 import styles from "./preview.module.css";
 
 export default function PortfolioPreviewPage() {
-  const { draft, isLoaded, error } = useDraft();
+  const { draft, isLoaded, error, publishedSlug, hasUnpublishedChanges } =
+    useDraft();
   const {
     resolvedReturns,
     status: resolutionStatus,
@@ -19,10 +20,16 @@ export default function PortfolioPreviewPage() {
   if (error) {
     return <p role="alert">{error}</p>;
   }
+  const previewNotice = !publishedSlug
+    ? "Preview — only you can see this. Not published yet."
+    : hasUnpublishedChanges
+      ? "Preview — only you can see this. You have unpublished changes."
+      : "Preview — only you can see this. This version is published.";
+
   return (
     <>
       <p className={styles.banner} role="note">
-        Preview — only you can see this. Not published yet.
+        {previewNotice}
       </p>
       {resolutionError && (
         <p className={styles.resolutionError} role="alert">

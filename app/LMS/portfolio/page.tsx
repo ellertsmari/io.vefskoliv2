@@ -61,6 +61,7 @@ export default function PortfolioBuilderPage() {
     hasUnpublishedChanges,
     visibility,
     setVisibility,
+    notice,
   } = useDraft();
 
   const changeStep = (step: PortfolioStepId) => {
@@ -85,6 +86,11 @@ export default function PortfolioBuilderPage() {
         publishDisabled={!canPublish}
         user={user}
       />
+      {notice && (
+        <p className={styles.notice} role="status">
+          {notice}
+        </p>
+      )}
 
       <div className={styles.workspace}>
         <StepRail activeStep={activeStep} onStepChange={changeStep} completedSteps={getCompletedSteps(draft)} />

@@ -197,7 +197,7 @@ export const ProjectCard = ({
         {technologies.length > 0 && (
           <GalleryTopicTags aria-label="Technologies">
             {visibleTechnologies.map((tech) => (
-              <GalleryTopicTag key={tech}>#{tech}</GalleryTopicTag>
+              <GalleryTopicTag key={tech}>{tech}</GalleryTopicTag>
             ))}
             {hiddenTechnologies.length > 0 && (
               <GalleryTopicMore
@@ -207,7 +207,7 @@ export const ProjectCard = ({
                 +{hiddenTechnologies.length}
                 <GalleryTopicPopover aria-hidden="true">
                   {hiddenTechnologies.map((tech) => (
-                    <GalleryTopicTag key={tech}>#{tech}</GalleryTopicTag>
+                    <GalleryTopicTag key={tech}>{tech}</GalleryTopicTag>
                   ))}
                 </GalleryTopicPopover>
               </GalleryTopicMore>
