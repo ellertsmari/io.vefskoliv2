@@ -418,7 +418,10 @@ describe("useDraft", () => {
 
     // Get the ID of the newly created project
     const addedProject = result.current.draft.content.projects[0];
-    if (addedProject.source === "guideReturn") {
+    if (
+      addedProject.source === "guideReturn" ||
+      addedProject.source === "groupShowcase"
+    ) {
       throw new Error("Expected a custom project");
     }
     const projectId = addedProject.id;
@@ -432,7 +435,10 @@ describe("useDraft", () => {
     });
 
     const updatedProject = result.current.draft.content.projects[0];
-    if (updatedProject.source === "guideReturn") {
+    if (
+      updatedProject.source === "guideReturn" ||
+      updatedProject.source === "groupShowcase"
+    ) {
       throw new Error("Expected a custom project");
     }
     expect(updatedProject.title).toBe("My Portfolio Website");

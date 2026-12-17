@@ -18,6 +18,7 @@ type Props = {
   portfolio: PublicPortfolio;
   onReorderProjects?: (draggedId: string, targetId: string) => void;
   guideReturnResolution?: GuideReturnResolutionStatus;
+  showcaseProjectResolution?: GuideReturnResolutionStatus;
   /* Only the public page passes it; the builder preview has no public link yet. */
   sharePath?: string;
 };
@@ -27,6 +28,7 @@ export const PortfolioView = ({
   sharePath,
   onReorderProjects,
   guideReturnResolution,
+  showcaseProjectResolution,
 }: Props) => {
   const [activeTab, setActiveTab] = useState<PortfolioTab>("work");
   const scrollToContact = () => {
@@ -55,8 +57,10 @@ export const PortfolioView = ({
             <Works
               projects={portfolio.content.projects}
               resolvedReturns={portfolio.resolvedReturns}
+              resolvedShowcaseProjects={portfolio.resolvedShowcaseProjects}
               onReorderProjects={onReorderProjects}
               guideReturnResolution={guideReturnResolution}
+              showcaseProjectResolution={showcaseProjectResolution}
             />
           ) : (
             <About

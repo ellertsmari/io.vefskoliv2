@@ -20,6 +20,7 @@ import {
   getStudentGuideReturns,
   type StudentGuideReturn,
 } from "./guideReturns";
+import { getEligibleShowcaseTeams } from "./showcaseTeams";
 
 const customPortfolioProjectSchema = z
   .object({
@@ -45,6 +46,14 @@ const guideReturnPortfolioProjectSchema = z
   })
   .strict();
 
+const groupShowcasePortfolioProjectSchema = z
+  .object({
+    id: z.string(),
+    source: z.literal("groupShowcase"),
+    teamId: z.string().refine((id) => Types.ObjectId.isValid(id)),
+  })
+  .strict();
+
 const portfolioContentSchema = z.object({
   profile: z.object({
     name: z.string().trim().min(1, { message: "Add your name in the Profile step." }),
@@ -66,6 +75,7 @@ const portfolioContentSchema = z.object({
       z.union([
         customPortfolioProjectSchema,
         guideReturnPortfolioProjectSchema,
+        groupShowcasePortfolioProjectSchema,
       ])
     )
     .max(6, "You can add up to six projects."),
@@ -201,6 +211,64 @@ export async function publishPortfolio(
     }
   }
 
+  const showcaseReferences = content.projects.flatMap((project, index) =>
+    project.source === "groupShowcase"
+      ? [{ index, teamId: project.teamId }]
+      : []
+  );
+  if (showcaseReferences.length > 0) {
+    const seenTeamIds = new Set<string>();
+    const duplicateReferences = showcaseReferences.filter(({ teamId }) => {
+      if (seenTeamIds.has(teamId)) return true;
+      seenTeamIds.add(teamId);
+      return false;
+    });
+    if (duplicateReferences.length > 0) {
+      return invalidInput(
+        new ZodError(
+          duplicateReferences.map(({ index }) => ({
+            code: z.ZodIssueCode.custom,
+            path: [`content.projects[${index}].teamId`],
+            message: "A group project can only be added once.",
+          }))
+        )
+      );
+    }
+
+    let eligibleTeams;
+    try {
+      eligibleTeams = await getEligibleShowcaseTeams(
+        studentId,
+        showcaseReferences.map(({ teamId }) => teamId)
+      );
+    } catch (error) {
+      return handleActionError(
+        "publishPortfolio:groupShowcaseReferences",
+        error,
+        ErrorMessages.FAILED_TO_FETCH("your group projects")
+      );
+    }
+
+    const eligibleTeamIds = new Set(
+      eligibleTeams.map((team) => team.teamId)
+    );
+    const invalidReferences = showcaseReferences.filter(
+      ({ teamId }) => !eligibleTeamIds.has(teamId)
+    );
+    if (invalidReferences.length > 0) {
+      return invalidInput(
+        new ZodError(
+          invalidReferences.map(({ index }) => ({
+            code: z.ZodIssueCode.custom,
+            path: [`content.projects[${index}].teamId`],
+            message:
+              "Select a group project you belong to that is on the public showcase.",
+          }))
+        )
+      );
+    }
+  }
+
   const linksToValidate: Array<{
     field: string;
     label: string;
@@ -221,7 +289,12 @@ export async function publishPortfolio(
   }
 
   content.projects.forEach((project, index) => {
-    if (project.source === "guideReturn") return;
+    if (
+      project.source === "guideReturn" ||
+      project.source === "groupShowcase"
+    ) {
+      return;
+    }
 
     if (typeof project.imageUrl === "string") {
       linksToValidate.push({
