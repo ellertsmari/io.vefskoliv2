@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type FormEvent,
 } from "react";
 import type { ActionResult } from "utils/errors";
@@ -255,8 +256,20 @@ export default function PublishDialog({
           )}
           {actionResult?.success === true && (
             <p className={styles.publishSuccess} role="status">
-              <span className={styles.successCheck} aria-hidden="true">&#10003;<span className={styles.confetti} /><span className={styles.confettiSecond} /></span>
-              <span>{visibility === "public" ? "Your portfolio is live! Your changes are live" : "Your changes are saved. Your portfolio is hidden."}</span>
+              <span className={styles.successCheck} aria-hidden="true">
+                &#10003;
+                {/* Confetti: 16 pieces fly out of the check mark (CSS only) */}
+                <span className={styles.confetti}>
+                  {Array.from({ length: 16 }, (_, index) => (
+                    <i key={index} style={{ "--piece": index } as CSSProperties} />
+                  ))}
+                </span>
+              </span>
+              <span>
+                {visibility === "public"
+                  ? "Your portfolio is live!"
+                  : "Your changes are saved. Your portfolio is hidden."}
+              </span>
               {actionResult.message && ` ${actionResult.message}`}
             </p>
           )}
