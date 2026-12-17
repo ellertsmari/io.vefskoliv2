@@ -86,7 +86,11 @@ export default function PortfolioBuilderPage() {
         publishDisabled={!canPublish}
         user={user}
       />
-      {notice && <p role="status">{notice}</p>}
+      {notice && (
+        <p className={styles.notice} role="status">
+          {notice}
+        </p>
+      )}
 
       <div className={styles.workspace}>
         <StepRail activeStep={activeStep} onStepChange={changeStep} completedSteps={getCompletedSteps(draft)} />
