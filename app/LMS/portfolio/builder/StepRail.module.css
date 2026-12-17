@@ -84,3 +84,6 @@
     width: 25%;
   }
 }
+
+.iconBox { position: relative; }
+.done { position: absolute; top: -3px; right: -3px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent-green-100); color: var(--primary-white); display: grid; place-items: center; font-size: 10px; line-height: 1; }

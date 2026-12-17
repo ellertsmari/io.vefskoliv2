@@ -253,9 +253,11 @@ export default function PublishDialog({
               {actionResult.message}
             </p>
           )}
-          {actionResult?.success === true && actionResult.message && (
-            <p className={styles.copyConfirmation} role="status">
-              {actionResult.message}
+          {actionResult?.success === true && (
+            <p className={styles.publishSuccess} role="status">
+              <span className={styles.successCheck} aria-hidden="true">&#10003;<span className={styles.confetti} /><span className={styles.confettiSecond} /></span>
+              <span>{visibility === "public" ? "Your portfolio is live! Your changes are live" : "Your changes are saved. Your portfolio is hidden."}</span>
+              {actionResult.message && ` ${actionResult.message}`}
             </p>
           )}
           {requestError && (

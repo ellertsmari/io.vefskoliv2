@@ -73,6 +73,8 @@ export function useDraft() {
   // Error when loading or saving a local draft
   const [error, setError] = useState<string | null>(null);
   const [slugOverride, setSlugOverride] = useState<string | null>(null);
+  const [publishedContent, setPublishedContent] = useState<string | null>(null);
+  const [publishedVisibility, setPublishedVisibility] = useState<"public" | "hidden">("public");
   const [publishedSlug, setPublishedSlug] = useState<string | null>(null);
   const [visibility, setVisibility] = useState<"public" | "hidden">("public");
   const canPublish = isLoaded && !loadError;
@@ -162,6 +164,8 @@ export function useDraft() {
         if (result.data) {
           setSlugOverride(result.data.slug);
           setPublishedSlug(result.data.slug);
+          setPublishedContent(JSON.stringify(result.data.content));
+          setPublishedVisibility(result.data.visibility);
           setVisibility(result.data.visibility);
 
           if (hasLocalDraft) return;
@@ -369,6 +373,12 @@ export function useDraft() {
     }));
   };
 
+  const markThemeVisited = () => {
+    if (!isLoaded || draft.themeVisited) return;
+    setHasLocalChanges(true);
+    setDraft(previous => ({ ...previous, themeVisited: true }));
+  };
+
   // 8. Save the draft to localStorage only
   
   const saveDraft = useCallback(() => {
@@ -421,6 +431,8 @@ export function useDraft() {
 
       setSlugOverride(result.data.slug);
       setPublishedSlug(result.data.slug);
+          setPublishedContent(JSON.stringify(result.data.content));
+          setPublishedVisibility(result.data.visibility);
       setVisibility(result.data.visibility);
       setDraft((current) => ({
         ...current,
@@ -436,7 +448,7 @@ export function useDraft() {
         savedAt: "",
         basedOn: result.data.updatedAt,
       }));
-      setHasLocalChanges(false);
+      setHasLocalChanges(Boolean(draft.themeVisited));
 
       if (storageKey) {
         try {
@@ -473,6 +485,10 @@ export function useDraft() {
     loadError,
     canPublish,
     hasLocalChanges,
+    hasUnpublishedChanges: publishedContent !== null && (
+      JSON.stringify(draft.content) !== publishedContent ||
+      slug !== publishedSlug || visibility !== publishedVisibility
+    ),
     error,
     updateProfile,
     updateAvailability,
@@ -482,6 +498,7 @@ export function useDraft() {
     reorderProject,
     updateContact,
     setTheme,
+    markThemeVisited,
     setAccentColor,
     saveDraft,
     isPublishing,

@@ -10,7 +10,7 @@ import TopBar from "./builder/TopBar";
 import StepRail from "./builder/StepRail";
 import SidePanel from "./builder/SidePanel";
 import Preview from "./builder/Preview";
-import type { PortfolioStepId } from "./builder/steps";
+import { getCompletedSteps, type PortfolioStepId } from "./builder/steps";
 import PublishDialog from "./publish/PublishDialog";
 
 export default function PortfolioBuilderPage() {
@@ -46,6 +46,7 @@ export default function PortfolioBuilderPage() {
     canPublish,
     error,
     setTheme,
+    markThemeVisited,
     setAccentColor,
     addProject,
     updateProject,
@@ -57,16 +58,22 @@ export default function PortfolioBuilderPage() {
     slug,
     setSlug,
     publishedSlug,
+    hasUnpublishedChanges,
     visibility,
     setVisibility,
   } = useDraft();
+
+  const changeStep = (step: PortfolioStepId) => {
+    setActiveStep(step);
+    if (step === "theme") markThemeVisited();
+  };
 
   const publicationStatus = !isLoaded
     ? "Checking portfolio..."
     : error
       ? "Status unavailable"
-      : draft.basedOn
-        ? "Published"
+      : publishedSlug
+        ? hasUnpublishedChanges ? "Unpublished changes" : "Published"
         : "Not published yet";
 
   return (
@@ -80,7 +87,7 @@ export default function PortfolioBuilderPage() {
       />
 
       <div className={styles.workspace}>
-        <StepRail activeStep={activeStep} onStepChange={setActiveStep} />
+        <StepRail activeStep={activeStep} onStepChange={changeStep} completedSteps={getCompletedSteps(draft)} />
         {isLoaded && !error && (
           <SidePanel
             activeStep={activeStep}
@@ -97,7 +104,7 @@ export default function PortfolioBuilderPage() {
             reorderProject={reorderProject}
             updateContact={updateContact}
             contactReady={isLoaded && !error}
-            onStepChange={setActiveStep}
+            onStepChange={changeStep}
             onPublish={() => setPublishDialogOpen(true)}
             publishDisabled={!canPublish || isPublishing}
           />

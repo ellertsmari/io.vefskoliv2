@@ -158,3 +158,11 @@
     display: block;
   }
 }
+
+.statusDot.published {
+  background: var(--accent-green-100);
+}
+
+.statusDot.unpublished {
+  background: var(--accent-amber-100);
+}

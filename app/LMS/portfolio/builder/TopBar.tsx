@@ -35,7 +35,10 @@ export default function TopBar({
       </div>
 
       <div className={styles.status}>
-        <span className={styles.statusDot} aria-hidden="true" />
+        <span
+          className={`${styles.statusDot} ${status === "Published" ? styles.published : status === "Unpublished changes" ? styles.unpublished : ""}`}
+          aria-hidden="true"
+        />
         {status}
       </div>
 
