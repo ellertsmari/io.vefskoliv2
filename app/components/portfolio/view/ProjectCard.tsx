@@ -321,7 +321,7 @@ export const ProjectCard = ({
               $multiple={false}
               $halfWidth
             >
-              Vefskólinn showcase
+              Showcase
             </GalleryActionLink>
           </GalleryActions>
         )}
