@@ -1,0 +1,2089 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Build the Machine</title>
+  <meta name="description" content="Step by step: build the part of the site that decides whose name may be shown in public, and plug it in everywhere it is needed." />
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="../hi-git/assets/favicon.ico" />
+  <link rel="preload" href="../hi-git/assets/fonts/source-sans-3.woff2" as="font" type="font/woff2" crossorigin />
+  <!-- Shares the look of the git handout: same stylesheet, fonts and logo. -->
+  <link rel="stylesheet" href="../hi-git/style.css?v=2026-10-22b" />
+  <style>
+    .hero__lead { max-width: 46ch; }
+    .route { list-style: none; display: grid; gap: 10px; margin-top: 32px; max-width: 760px; }
+    .route a {
+      display: flex; gap: 14px; align-items: baseline; padding: 12px 16px; border-radius: 12px;
+      background: rgba(255, 255, 255, 0.12); color: #fff; text-decoration: none;
+      border: 1px solid rgba(255, 255, 255, 0.2); transition: background 0.2s;
+    }
+    .route a:hover { background: rgba(255, 255, 255, 0.22); color: #fff; }
+    .route b { flex: none; font-family: "Sunflower", sans-serif; }
+    .route span { opacity: 0.9; }
+    .route .is-key { background: rgba(255, 255, 255, 0.24); border-color: #fff; }
+    @media (min-width: 760px) { .route { grid-template-columns: 1fr 1fr; } }
+
+    .container > p + p { margin-top: 12px; }
+    .plain { margin: 12px 0 0 22px; display: grid; gap: 6px; }
+    .step > ul, .step > ol { margin: 10px 0 0 22px; display: grid; gap: 6px; }
+    .step > .ui, .step > .pair, .step > .ref, .step > .tbl-wrap, .step > figure { margin-top: 12px; }
+    .step > .code { margin-top: 10px; }
+    .callout p + p, .callout ul + p, .callout p + ul { margin-top: 10px; }
+    .callout--plain { background: var(--theme-module3-10); border-left-color: var(--theme-module3-100); }
+    .pr-flag { display: inline-block; margin-left: 8px; }
+    .code { white-space: pre; overflow-x: auto; font-size: 13px; }
+    .code + p { margin-top: 10px; }
+    /* A long command wraps instead of running under the Copy button. */
+    .code--cmd { white-space: pre-wrap; overflow-wrap: anywhere; padding-right: 84px; }
+    .term { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+
+    /* A longer file, folded away until asked for. */
+    .ref { border: 1px solid var(--primary-black-10); border-radius: var(--radius-lg); background: var(--primary-white); }
+    .ref > summary { cursor: pointer; padding: 10px 14px; font-weight: 700; font-size: var(--text-sm); color: var(--theme-module3-hover); }
+    .ref[open] > summary { border-bottom: 1px solid var(--primary-black-10); }
+    .ref > .code { margin: 0; border-radius: 0 0 var(--radius-lg) var(--radius-lg); max-height: 560px; overflow: auto; }
+
+    /* What the app says, quoted exactly. */
+    .say {
+      border-radius: 10px; padding: 10px 14px; font-weight: 600;
+      background: var(--error-failure-10); border: 1px solid var(--error-failure-30); color: #8f2320;
+    }
+    .say--ok { background: var(--accent-green-10); border-color: var(--error-success-30); color: var(--accent-green-text); }
+    .say small { display: block; font-weight: 400; color: var(--primary-black-60); margin-bottom: 2px; }
+
+    /* Tables */
+    .tbl-wrap { overflow-x: auto; margin-top: 16px; border: 1px solid var(--primary-black-10); border-radius: var(--radius-lg); background: var(--primary-white); }
+    .tbl { width: 100%; border-collapse: collapse; font-size: var(--text-sm); min-width: 560px; }
+    .tbl th, .tbl td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--primary-black-10); vertical-align: top; }
+    .tbl tbody tr:last-child td, .tbl tbody tr:last-child th { border-bottom: 0; }
+    .tbl thead th { background: var(--primary-black-5); font-weight: 700; }
+    .tbl tbody th { font-weight: 600; }
+
+    /* Drawings of the site. Not screenshots: they show what goes where. */
+    .ui { border: 1px solid var(--primary-black-10); border-radius: var(--radius-lg); overflow: hidden; background: #fff; max-width: 560px; }
+    .ui__bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 12px; background: var(--primary-black-5); font-size: var(--text-xs); color: var(--primary-black-60); }
+    .ui__bar code { background: transparent; padding: 0; }
+    .ui__body { padding: 16px; display: grid; gap: 12px; }
+    .ui__title { font-family: "Sunflower", sans-serif; font-weight: 700; font-size: var(--text-xl); }
+    .ui__field { display: grid; gap: 4px; font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.06em; color: var(--primary-black-60); }
+    .ui__field i { display: block; height: 32px; border: 1px solid var(--primary-black-30); border-radius: var(--radius-md); }
+    .ui__field i.tall { height: 72px; }
+    .ui__btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .ui__btns span { padding: 7px 16px; border-radius: var(--radius-pill); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.06em; border: 1px solid var(--primary-black-100); }
+    .ui__btns span.is-solid { background: var(--primary-black-100); color: #fff; }
+    .ui__muted { font-size: var(--text-sm); color: var(--primary-black-60); }
+    .is-new { position: relative; border: 2px dashed var(--theme-module3-100); border-radius: var(--radius-md); padding: 12px 12px 10px; }
+    .is-new::before {
+      content: "New"; position: absolute; top: -10px; right: 10px; padding: 0 8px; border-radius: var(--radius-pill);
+      background: var(--theme-module3-100); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    }
+    .box-row { display: flex; gap: 10px; align-items: flex-start; font-size: var(--text-sm); font-weight: 600; }
+    .box-row + .box-row { margin-top: 8px; }
+    .box-row.is-sub { margin-left: 28px; font-weight: 400; }
+    .box { flex: none; width: 16px; height: 16px; margin-top: 3px; border: 2px solid var(--theme-module3-100); border-radius: 4px; background: #fff; }
+    .box.is-on { background: var(--theme-module3-100); box-shadow: inset 0 0 0 2px #fff; }
+    .more { display: block; margin: 4px 0 0 26px; font-size: var(--text-sm); font-weight: 600; color: var(--theme-module3-100); }
+    .proj { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--primary-black-10); font-size: var(--text-sm); }
+    .proj small { display: block; color: var(--primary-black-60); }
+    .pick { padding: 4px 26px 4px 10px; border: 1px solid var(--primary-black-30); border-radius: var(--radius-md); font-size: var(--text-xs); position: relative; }
+    .pick::after { content: "▾"; position: absolute; right: 8px; }
+    .pill-btn { padding: 4px 12px; border-radius: var(--radius-pill); border: 1px solid var(--theme-module3-100); color: var(--theme-module3-hover); font-size: var(--text-xs); font-weight: 700; }
+    .pair { display: grid; gap: 12px; }
+    @media (min-width: 760px) { .pair { grid-template-columns: 1fr 1fr; } }
+    .pair figure { margin: 0; min-width: 0; }
+    .pair figcaption, figure > figcaption { font-size: var(--text-sm); font-weight: 600; margin-bottom: 6px; }
+    .card { border: 1px solid var(--primary-black-10); border-radius: var(--radius-lg); overflow: hidden; background: #fff; }
+    .card__img { height: 84px; background: linear-gradient(135deg, var(--theme-module3-30), var(--theme-module3-10)); }
+    .card__body { padding: 12px 14px; }
+    .card__title { font-weight: 700; }
+    .card__by { font-size: var(--text-sm); color: var(--primary-black-60); min-height: 1.4em; }
+    .card__star { float: right; font-size: var(--text-xs); font-weight: 700; padding: 2px 8px; border-radius: var(--radius-pill); background: var(--accent-amber-10); color: var(--accent-amber-text); }
+
+    .dialog { max-width: 520px; margin: 0; border-radius: var(--radius-xl); background: #fff; padding: 22px; box-shadow: 0 12px 40px rgba(44, 43, 118, 0.16); border: 1px solid var(--primary-black-10); }
+    .dialog h4 { font-size: var(--text-lg); margin-bottom: 8px; }
+    .dialog p { font-size: var(--text-sm); }
+    .dialog__btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .dialog__btns span { padding: 8px 14px; border-radius: var(--radius-pill); font-size: var(--text-sm); font-weight: 700; border: 1px solid var(--theme-module3-100); color: var(--theme-module3-hover); }
+    .dialog__btns .is-plain { border-color: var(--primary-black-30); color: var(--primary-black-60); font-weight: 600; }
+
+    .key-step { border: 2px solid var(--theme-module3-100) !important; }
+    .fixes { display: grid; gap: 10px; }
+    .fixes details p + p, .fixes details p + pre, .fixes details ul { margin-top: 8px; }
+    .fixes details ul { margin-left: 22px; display: grid; gap: 4px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="topbar__brand" href="#top" aria-label="Back to top">
+      <img src="../hi-git/assets/logo.svg" alt="Vefskólinn" width="114" height="32" />
+    </a>
+    <nav class="topbar__nav" aria-label="Sections">
+      <a href="#map">The map</a>
+      <a href="#start">Start</a>
+      <a href="#core">1 Core</a>
+      <a href="#page">2 Project page</a>
+      <a href="#asking">3 Sign-up</a>
+      <a href="#front">4 Front page</a>
+      <a href="#portfolio">5 Portfolio</a>
+      <a href="#stuck">Stuck?</a>
+    </nav>
+    <div class="topbar__progress" aria-live="polite">
+      <span class="progress-pill" id="progress-pill">0 / 0 steps done</span>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero__inner">
+        <p class="eyebrow">For the Hyper Island team · io.vefskoliv2</p>
+        <h1 class="hero__title">Build the machine</h1>
+        <p class="hero__lead">
+          One small part of the site that decides whose name may be shown in public, built in five stages. The site keeps working after every one.
+        </p>
+        <ol class="route">
+          <li><a href="#core"><b>Stage 1</b> <span>The core: the rules, the record, saving and reading</span></a></li>
+          <li><a class="is-key" href="#page"><b>Stage 2</b> <span>Plug in the project page and the team hub</span></a></li>
+          <li><a href="#asking"><b>Stage 3</b> <span>Ask at sign-up, and in profile settings</span></a></li>
+          <li><a href="#front"><b>Stage 4</b> <span>The front page gallery and the comment form</span></a></li>
+          <li><a href="#portfolio"><b>Stage 5</b> <span>The portfolio card and its dialog</span></a></li>
+          <li><a href="#stuck"><b>Stuck?</b> <span>Find your message</span></a></li>
+        </ol>
+      </div>
+      <img class="hero__wave" src="../hi-git/assets/background.svg" alt="" aria-hidden="true" />
+    </section>
+
+    <!-- MAP -->
+    <section class="section" id="map">
+      <div class="container">
+        <p class="kicker">Before you build</p>
+        <h2 class="section-title">The map</h2>
+        <p class="section-lead">
+          <a href="../hi-consent/index.html">Whose name goes where</a> explains the rules and why they are what they are. Read it first.
+          It calls this thing "the engine". It is the same machine.
+        </p>
+        <p>
+          Today the site decides "may this name be shown?" separately in each place, and in some places it does not ask at all.
+          The machine is three small pieces that every one of those places shares:
+        </p>
+        <ul class="plain">
+          <li><strong>A record</strong>: one collection that holds every answer anybody gave, with its history.</li>
+          <li><strong>The rules</strong>: two short functions that turn answers into yes or no.</li>
+          <li><strong>A box</strong>: one tick box with an explanation, drawn the same way wherever the site asks.</li>
+        </ul>
+
+        <h3 class="sub-title">Where it plugs in</h3>
+        <div class="tbl-wrap">
+          <table class="tbl">
+            <thead>
+              <tr><th>Place on the site</th><th>What changes there</th><th>File to start in</th><th>Stage</th></tr>
+            </thead>
+            <tbody>
+              <tr><th>Team hub</th><td>The name box gets new words and saves through the machine</td><td><code>TeamHubTab.tsx</code></td><td>2</td></tr>
+              <tr><th>Public project page</th><td>Reads names from the machine</td><td><code>getShowcase.ts</code></td><td>2</td></tr>
+              <tr><th>Sign-up form</th><td>A new box: one answer for everything</td><td><code>RegisterForm.tsx</code>, <code>signUp.ts</code></td><td>3</td></tr>
+              <tr><th>Profile</th><td>A new section with the detailed switches</td><td><code>profile.tsx</code></td><td>3</td></tr>
+              <tr><th>Front page gallery</th><td>"by Name" only when the author said yes</td><td><code>getGallery.ts</code>, <code>GalleryItem.tsx</code></td><td>4</td></tr>
+              <tr><th>Team evaluation form</th><td>A line telling students their comment can be published without their name</td><td><code>TeamEvalForm.tsx</code></td><td>4</td></tr>
+              <tr><th>Portfolio builder</th><td>"Add from my projects", and the dialog</td><td><code>ProjectsStep.tsx</code></td><td>5</td></tr>
+              <tr><th>Public portfolio</th><td>A linked card that shows only the names allowed</td><td><code>getPublicPortfolio.ts</code></td><td>5</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout">
+          <h3>Four habits for the whole build</h3>
+          <ul>
+            <li><strong>Take the person from the login.</strong> No function in the machine accepts "whose answer is this?" from the browser.</li>
+            <li><strong>Only add rows.</strong> A new answer is a new row. Nothing updates or deletes an old one.</li>
+            <li><strong>Hide on the server.</strong> A name that may not be shown is never sent. Not hidden with CSS: not sent.</li>
+            <li><strong>Small pull requests.</strong> Stages 1 and 2 together are the first one. Then one per stage. The site works after each.</li>
+          </ul>
+        </div>
+
+        <div class="callout callout--plain">
+          <h3>How to use the grey boxes</h3>
+          <p>
+            Some steps have a folded box called "Show a version that passes the tests". That version was run against the team branch on 17 December 2026.
+            Try the step yourself first, from the description and the tests. Open the box when you are stuck, or to compare afterwards.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- START -->
+    <section class="section section--tint" id="start">
+      <div class="container">
+        <p class="kicker"><span class="badge badge-team">Start</span> Once</p>
+        <h2 class="section-title">A branch, and a safety net</h2>
+        <p class="section-lead">
+          The project page already has tests for whose name it shows. You are about to replace what is underneath them, so see them pass first.
+        </p>
+
+        <ol class="steps steps--wide">
+          <li class="step" data-step="s1">
+            <div class="step__head"><span class="step__num"></span><h3>Get the project</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <p>Starting from nothing:</p>
+            <pre class="code"><code>git clone https://github.com/monika-hyperisland/tomonika-hyperisland.git
+cd tomonika-hyperisland
+git switch dev-hyperisland
+yarn install --frozen-lockfile</code></pre>
+            <p>Already have it? Then bring your copy up to date instead:</p>
+            <pre class="code"><code>git switch dev-hyperisland
+git pull
+yarn install --frozen-lockfile</code></pre>
+            <p class="note">To run the app itself you also need <code>.env.local</code> and a test database. That is the <a href="../hi-setup/index.html">setup handout</a>.</p>
+          </li>
+          <li class="step" data-step="s2">
+            <div class="step__head"><span class="step__num"></span><h3>Make a branch</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <pre class="code"><code>git switch -c feature/consent-machine</code></pre>
+          </li>
+          <li class="step" data-step="s3">
+            <div class="step__head"><span class="step__num"></span><h3>Run the tests that already exist</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <pre class="code"><code>yarn jest __tests__/serverActions/showcase.test.ts</code></pre>
+            <p>They should all pass:</p>
+            <pre class="term">PASS __tests__/serverActions/showcase.test.ts</pre>
+            <p>
+              These tests are your safety net. They check things like "a member who has not said yes is not named on the public page".
+              In Stage 2 you change the code under them and <strong>do not touch the tests</strong>. If they still pass, nobody's name moved.
+            </p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- STAGE 1 -->
+    <section class="section" id="core">
+      <div class="container">
+        <p class="kicker"><span class="badge badge-pr">Stage 1</span> First half of pull request 1</p>
+        <h2 class="section-title">The core</h2>
+        <p class="section-lead">
+          Four new files and one test file. Nothing on the site changes yet: this stage only builds the machine and proves it works by itself.
+        </p>
+
+        <ol class="steps steps--wide">
+          <li class="step" data-step="c1">
+            <div class="step__head"><span class="step__num"></span><h3>The rules, and the words</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <p>
+              Create <code>app/constants/consent.ts</code>. It has no database and no React in it, so the server, the browser and the tests can all use it.
+              This one is short and everything else depends on it, so here it is in full.
+            </p>
+            <pre class="code"><code>/**
+ * Whose name goes where: the rules, with no database in them.
+ *
+ * Everything here is plain data and pure functions, so the server, the browser
+ * and the tests can all import it.
+ */
+
+/** What a person can answer. "portfolio" means: only on my own portfolio. */
+export const CONSENT_ANSWERS = ["everywhere", "portfolio", "nowhere"] as const;
+export type ConsentAnswer = (typeof CONSENT_ANSWERS)[number];
+
+/** How much one answer covers, from widest to narrowest. */
+export const CONSENT_SCOPES = [
+  "everything", // the sign-up box
+  "group-projects", // a switch in settings
+  "hall-of-fame", // a switch in settings
+  "team", // one group project
+  "return", // one hall-of-fame project
+] as const;
+export type ConsentScope = (typeof CONSENT_SCOPES)[number];
+
+/** The scopes that point at one project, and so need its id. */
+export const PROJECT_SCOPES: readonly ConsentScope[] = ["team", "return"];
+
+/** The scopes that cover many projects at once. */
+export const WIDE_SCOPES = ["everything", "group-projects", "hall-of-fame"] as const;
+export type WideScope = (typeof WIDE_SCOPES)[number];
+
+/** How the two kinds of project are named when the site lists them. */
+export const KIND_TITLES = {
+  "group-projects": "All my group projects",
+  "hall-of-fame": "All my hall-of-fame projects",
+} as const;
+
+/** Where the question was answered. Kept for the history. */
+export const CONSENT_ASKED_AT = [
+  "signup",
+  "settings",
+  // Written for a narrower answer when the person changed a wider one and
+  // confirmed "change those too".
+  "settings-all",
+  "project",
+  "portfolio-dialog",
+] as const;
+export type ConsentAskedAt = (typeof CONSENT_ASKED_AT)[number];
+
+/** A place where a name can be printed for anyone to read. */
+export type ConsentSurface =
+  | "project-page"
+  | "gallery"
+  | "own-portfolio"
+  | "teammate-portfolio";
+
+/**
+ * Which text the person read when they answered. Change it when the meaning
+ * of the question changes, never for a typo.
+ */
+export const CONSENT_WORDING = "name-v1";
+
+/**
+ * Step 1: which answer counts? The most specific one that exists.
+ *
+ * A wider answer never silently changes a narrower one, in either direction.
+ * When someone changes a wider answer and has narrower ones that differ, the
+ * site lists them and asks first (see setConsent's `applyToAll`).
+ */
+export function answerThatCounts(
+  project?: ConsentAnswer,
+  kind?: ConsentAnswer,
+  everything?: ConsentAnswer
+): ConsentAnswer {
+  return project ?? kind ?? everything ?? "nowhere";
+}
+
+/** Step 2: does that answer allow a name here? */
+export function mayShowName(
+  answer: ConsentAnswer,
+  surface: ConsentSurface
+): boolean {
+  if (answer === "everywhere") return true;
+  if (answer === "portfolio") return surface === "own-portfolio";
+  return false;
+}
+
+/**
+ * The questions, word for word. They live next to CONSENT_WORDING on purpose:
+ * if you change what a question means, change the version too.
+ */
+export const CONSENT_QUESTIONS = {
+  everything: {
+    label: "Show my name with my projects publicly",
+    details: [
+      "Your projects are public either way. This is about putting your name next to them.",
+      "A name next to real work is what employers look for. It can matter when you apply for a job.",
+      "It covers group projects, hall-of-fame projects on the front page, and anything similar we add later.",
+      "You can change it for everything, or for one project, in your profile settings at any time.",
+    ],
+  },
+  project: {
+    label: "Show my name with this project publicly",
+    details: [
+      "Your name appears on the public project page, and on the project card in your teammates' portfolios.",
+      "Anyone can see it without logging in, and search engines can find it.",
+      "The page and its GitHub link are public without your name too. Your GitHub username is visible there.",
+      "You can switch it off at any time, also after the course. It never affects your teammates.",
+      "When you switch it off, your name leaves our pages straight away. Search engines can take a while to catch up.",
+    ],
+  },
+} as const;</code></pre>
+            <ul>
+              <li>The two functions at the heart of it are the ones from Part 4 of the first handout.</li>
+              <li>The questions sit in the same file as <code>CONSENT_WORDING</code>. If you ever change what a question <em>means</em>, change the version next to it.</li>
+            </ul>
+            <div class="callout callout--plain" style="margin-top: 14px">
+              <h3>A wider answer never changes a narrower one behind your back</h3>
+              <p>
+                Katla said "everywhere" for one project last year. Today she opens her settings and switches <em>everything</em> off.
+                Did she mean that project too? The machine cannot know.
+                If it guessed yes, she would have to remember every yes she ever gave and give it again.
+                If it guessed no, her name would stay on a page she thinks she has left.
+              </p>
+              <p>
+                So <code>answerThatCounts</code> stays as small as it looks: the most specific answer wins, and nothing else.
+                When someone changes a wider answer and has narrower ones that say something else, <strong>the site lists them and asks</strong>.
+                That works both ways: one "no" can take a name off everything, and someone who is tired of being asked can switch everything on with one "yes".
+                You build the asking in the step "Ask first" below.
+              </p>
+            </div>
+          </li>
+
+          <li class="step" data-step="c2">
+            <div class="step__head"><span class="step__num"></span><h3>The record</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <p>Create <code>app/models/consentRecord.ts</code>. One row is one answer.</p>
+            <pre class="code"><code>import "models/autoConnect";
+import { Schema, model, models, InferSchemaType, Types } from "mongoose";
+import {
+  CONSENT_ANSWERS,
+  CONSENT_ASKED_AT,
+  CONSENT_SCOPES,
+} from "constants/consent";
+
+// One answer to "may my name be shown with my work?".
+//
+// Rows are only ever ADDED. A new answer is a new row; the newest row for a
+// person and a scope is their current answer, and all of them together are
+// the history. Nothing in the app updates or deletes a row.
+const consentRecordSchema = new Schema({
+  // Who it is about. Also the only one allowed to write it.
+  subjectKind: {
+    type: Schema.Types.String,
+    required: true,
+    enum: ["user", "judge"],
+    default: "user",
+  },
+  subjectId: { type: Schema.Types.ObjectId, required: true },
+  // What is shown. Only names for now.
+  item: {
+    type: Schema.Types.String,
+    required: true,
+    enum: ["name"],
+    default: "name",
+  },
+  // How much it covers. "team" and "return" carry the id of the one project.
+  scopeKind: { type: Schema.Types.String, required: true, enum: CONSENT_SCOPES },
+  scopeId: { type: Schema.Types.ObjectId, required: false },
+  answer: { type: Schema.Types.String, required: true, enum: CONSENT_ANSWERS },
+  // Which text they read, and where they were asked.
+  wording: { type: Schema.Types.String, required: true },
+  askedAt: { type: Schema.Types.String, required: true, enum: CONSENT_ASKED_AT },
+  at: { type: Schema.Types.Date, required: true, default: Date.now },
+});
+
+// "The newest answers of these people", which is the only read there is.
+consentRecordSchema.index({ subjectId: 1, scopeKind: 1, scopeId: 1, at: -1 });
+
+export type ConsentRecordType = InferSchemaType&lt;typeof consentRecordSchema&gt; &amp; {
+  _id: Types.ObjectId;
+};
+
+export const ConsentRecord =
+  models.ConsentRecord || model("ConsentRecord", consentRecordSchema);</code></pre>
+            <ul>
+              <li><code>import "models/autoConnect"</code> must be the very first import in every model file. A test fails if it is not.</li>
+              <li>The first handout drew <code>subject</code> and <code>scope</code> as small objects. In the database each is two flat fields, which is easier to search.</li>
+              <li><code>judge</code> is in the list for later. Judges keep their own box for now; leave them until everything else works.</li>
+            </ul>
+          </li>
+
+          <li class="step" data-step="c3">
+            <div class="step__head"><span class="step__num"></span><h3>Write the tests first</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <p>
+              Create <code>__tests__/serverActions/consent.test.ts</code> with the file below. It describes, in twenty-one short cases, what the machine has to do.
+              Read the names of the tests: together they are the rules from the first handout.
+            </p>
+            <details class="ref">
+              <summary>Show the test file</summary>
+              <pre class="code"><code>/**
+ * @jest-environment node
+ */
+import { auth } from "../../auth";
+import {
+  clearDatabase,
+  closeDatabase,
+  connect,
+  createDummyGuide,
+  createDummyUser,
+} from "../__mocks__/mongoHandler";
+import { ConsentRecord } from "models/consentRecord";
+import { GroupProject } from "models/groupProject";
+import { Return } from "models/return";
+import { Team } from "models/team";
+import { UserDocument } from "models/user";
+import { answerThatCounts, mayShowName } from "constants/consent";
+import { answersForTeams } from "../../app/lib/consent";
+import { getConsentChange, setConsent } from "serverActions/consent";
+
+jest.mock("../../auth", () =&gt; ({ auth: jest.fn() }));
+
+const loginAs = (user: UserDocument | null) =&gt;
+  (auth as jest.Mock).mockResolvedValue(
+    user ? { user: { id: user._id.toString(), role: user.role } } : null
+  );
+
+const createTeam = async (
+  members: UserDocument[],
+  overrides: Record&lt;string, unknown&gt; = {}
+) =&gt; {
+  const teacher = await createDummyUser("teacher");
+  const project = await GroupProject.create({
+    title: "Module 6",
+    startDate: new Date("2026-01-10"),
+    endDate: new Date("2026-02-10"),
+    status: "archived",
+    createdBy: teacher._id,
+  });
+  return Team.create({
+    project: project._id,
+    name: "Driftwood",
+    projectName: "Tidewatch",
+    members: members.map((member) =&gt; member._id),
+    ...overrides,
+  });
+};
+
+/** The answer that counts for one member of one team. */
+const answerOf = async (teamId: unknown, user: UserDocument) =&gt; {
+  const team = await Team.findById(teamId).lean&lt;{ _id: unknown } | null&gt;();
+  if (!team) throw new Error("No such team");
+  const answers = await answersForTeams([team]);
+  return answers.get(String(teamId))?.get(user._id.toString());
+};
+
+describe("the rules, with no database", () =&gt; {
+  it("takes the most specific answer that exists", () =&gt; {
+    expect(answerThatCounts()).toBe("nowhere");
+    expect(answerThatCounts(undefined, undefined, "everywhere")).toBe("everywhere");
+    expect(answerThatCounts(undefined, "nowhere", "everywhere")).toBe("nowhere");
+    expect(answerThatCounts("portfolio", "nowhere", "everywhere")).toBe("portfolio");
+  });
+
+  it("shows a name only where the answer allows it", () =&gt; {
+    for (const surface of ["project-page", "gallery", "own-portfolio", "teammate-portfolio"] as const) {
+      expect(mayShowName("everywhere", surface)).toBe(true);
+      expect(mayShowName("nowhere", surface)).toBe(false);
+      expect(mayShowName("portfolio", surface)).toBe(surface === "own-portfolio");
+    }
+  });
+});
+
+describe("the machine", () =&gt; {
+  let anna: UserDocument;
+  let jon: UserDocument;
+
+  beforeAll(async () =&gt; await connect());
+  afterAll(async () =&gt; await closeDatabase());
+  beforeEach(async () =&gt; {
+    await clearDatabase();
+    jest.clearAllMocks();
+    anna = await createDummyUser("user", { name: "Anna" });
+    jon = await createDummyUser("user", { name: "Jón" });
+  });
+
+  it("means no when nothing was said", async () =&gt; {
+    const team = await createTeam([anna, jon]);
+    expect(await answerOf(team._id, anna)).toBe("nowhere");
+  });
+
+  it("refuses an answer from someone who is not logged in", async () =&gt; {
+    loginAs(null);
+    const result = await setConsent({ scope: "everything", answer: "everywhere", askedAt: "settings" });
+    expect(result.success).toBe(false);
+    expect(await ConsentRecord.countDocuments()).toBe(0);
+  });
+
+  it("lets the sign-up box answer for every project", async () =&gt; {
+    const team = await createTeam([anna, jon]);
+    loginAs(anna);
+    await setConsent({ scope: "everything", answer: "everywhere", askedAt: "settings" });
+    expect(await answerOf(team._id, anna)).toBe("everywhere");
+    // Jón said nothing, and Anna's answer is not his.
+    expect(await answerOf(team._id, jon)).toBe("nowhere");
+  });
+
+  it("lets an answer for one project beat the wider ones", async () =&gt; {
+    const team = await createTeam([anna, jon]);
+    loginAs(anna);
+    await setConsent({ scope: "everything", answer: "everywhere", askedAt: "settings" });
+    await setConsent({ scope: "team", scopeId: String(team._id), answer: "portfolio", askedAt: "portfolio-dialog" });
+    expect(await answerOf(team._id, anna)).toBe("portfolio");
+  });
+
+  it("keeps every answer, and the newest one counts", async () =&gt; {
+    const team = await createTeam([anna, jon]);
+    loginAs(anna);
+    const scope = { scope: "team", scopeId: String(team._id), askedAt: "project" } as const;
+    await setConsent({ ...scope, answer: "everywhere" });
+    await setConsent({ ...scope, answer: "nowhere" });
+    expect(await ConsentRecord.countDocuments()).toBe(2);
+    expect(await answerOf(team._id, anna)).toBe("nowhere");
+  });
+
+  it("works on a completed project", async () =&gt; {
+    // createTeam makes an archived project: taking an answer back must still work.
+    const team = await createTeam([anna, jon]);
+    loginAs(anna);
+    const result = await setConsent({ scope: "team", scopeId: String(team._id), answer: "everywhere", askedAt: "project" });
+    expect(result.success).toBe(true);
+  });
+
+  it("refuses an answer about a team you are not in", async () =&gt; {
+    const team = await createTeam([jon]);
+    loginAs(anna);
+    const result = await setConsent({ scope: "team", scopeId: String(team._id), answer: "everywhere", askedAt: "project" });
+    expect(result.success).toBe(false);
+    expect(await ConsentRecord.countDocuments()).toBe(0);
+  });
+
+  it('refuses "only my own portfolio" as an answer for everything', async () =&gt; {
+    loginAs(anna);
+    const result = await setConsent({ scope: "everything", answer: "portfolio", askedAt: "settings" });
+    expect(result.success).toBe(false);
+  });
+
+  it("reads the old team-hub tick until there is a new answer", async () =&gt; {
+    const team = await createTeam([anna, jon], {
+      showcaseConsents: [{ user: anna._id, name: true }],
+    });
+    expect(await answerOf(team._id, anna)).toBe("everywhere");
+
+    loginAs(anna);
+    await setConsent({ scope: "team", scopeId: String(team._id), answer: "nowhere", askedAt: "project" });
+    expect(await answerOf(team._id, anna)).toBe("nowhere");
+  });
+
+  it("leaves out someone who has left the team", async () =&gt; {
+    const team = await createTeam([jon], {
+      showcaseConsents: [{ user: anna._id, name: true }],
+    });
+    expect(await answerOf(team._id, anna)).toBeUndefined();
+  });
+
+  it("answers for many teams with one query", async () =&gt; {
+    const first = await createTeam([anna]);
+    const second = await createTeam([anna, jon]);
+    loginAs(anna);
+    await setConsent({ scope: "team", scopeId: String(first._id), answer: "everywhere", askedAt: "project" });
+    const find = jest.spyOn(ConsentRecord, "find");
+    const answers = await answersForTeams(
+      await Team.find().populate("members", "name").lean&lt;{ _id: unknown }[]&gt;()
+    );
+    expect(find).toHaveBeenCalledTimes(1);
+    expect(answers.get(String(first._id))?.get(anna._id.toString())).toBe("everywhere");
+    expect(answers.get(String(second._id))?.get(anna._id.toString())).toBe("nowhere");
+    find.mockRestore();
+  });
+
+  describe("a wider answer asks first", () =&gt; {
+    const answerForTeam = (teamId: unknown, answer: "everywhere" | "portfolio" | "nowhere") =&gt;
+      setConsent({ scope: "team", scopeId: String(teamId), answer, askedAt: "project" });
+
+    /** What the site would list before this wider change. */
+    const listFor = async (
+      scope: "everything" | "group-projects" | "hall-of-fame",
+      answer: "everywhere" | "nowhere"
+    ) =&gt; {
+      const result = await getConsentChange({ scope, answer });
+      if (!result.success) throw new Error(result.message);
+      return result.data.map((entry) =&gt; [entry.title, entry.answer]);
+    };
+
+    it("has nothing to ask when nothing narrower was said", async () =&gt; {
+      await createTeam([anna, jon]);
+      loginAs(anna);
+      expect(await listFor("everything", "nowhere")).toEqual([]);
+    });
+
+    it("lists the narrower answers that say something else", async () =&gt; {
+      const tidewatch = await createTeam([anna, jon]);
+      const harbour = await createTeam([anna], { projectName: "Harbour Lights" });
+      // Ticked on the team hub before the machine existed.
+      await createTeam([anna], {
+        projectName: "Old Tick",
+        showcaseConsents: [{ user: anna._id, name: true }],
+      });
+      loginAs(anna);
+      await answerForTeam(tidewatch._id, "everywhere");
+      await answerForTeam(harbour._id, "nowhere");
+      await setConsent({ scope: "hall-of-fame", answer: "everywhere", askedAt: "settings" });
+
+      // Harbour Lights already says no, so there is nothing to ask about it.
+      expect(await listFor("everything", "nowhere")).toEqual([
+        ["All my hall-of-fame projects", "everywhere"],
+        ["Tidewatch", "everywhere"],
+        ["Old Tick", "everywhere"],
+      ]);
+      // A kind only reaches its own projects.
+      expect(await listFor("hall-of-fame", "nowhere")).toEqual([]);
+    });
+
+    it("never lists someone else's answers, or a team you have left", async () =&gt; {
+      const team = await createTeam([anna, jon]);
+      loginAs(jon);
+      await answerForTeam(team._id, "everywhere");
+      loginAs(anna);
+      await answerForTeam(team._id, "everywhere");
+      await Team.updateOne({ _id: team._id }, { $pull: { members: anna._id } });
+      expect(await listFor("everything", "nowhere")).toEqual([]);
+    });
+
+    it("leaves the narrower answers alone unless the person says so", async () =&gt; {
+      const team = await createTeam([anna, jon]);
+      loginAs(anna);
+      await answerForTeam(team._id, "everywhere");
+      await setConsent({ scope: "everything", answer: "nowhere", askedAt: "settings" });
+      expect(await answerOf(team._id, anna)).toBe("everywhere");
+    });
+
+    it("changes them too when the person says so", async () =&gt; {
+      const team = await createTeam([anna, jon]);
+      loginAs(anna);
+      await answerForTeam(team._id, "everywhere");
+      await setConsent({ scope: "everything", answer: "nowhere", askedAt: "settings", applyToAll: true });
+      expect(await answerOf(team._id, anna)).toBe("nowhere");
+
+      // Nothing was changed or deleted: the old yes is still there as history,
+      // and the new row says where it came from.
+      const rows = await ConsentRecord.find({ scopeKind: "team" }).sort({ at: 1, _id: 1 }).lean();
+      expect(rows.map((row) =&gt; [row.answer, row.askedAt])).toEqual([
+        ["everywhere", "project"],
+        ["nowhere", "settings-all"],
+      ]);
+    });
+
+    it("lets one yes switch everything on", async () =&gt; {
+      const hidden = await createTeam([anna, jon]);
+      const portfolioOnly = await createTeam([anna]);
+      const oldNo = await createTeam([anna], {
+        showcaseConsents: [{ user: anna._id, name: false }],
+      });
+      loginAs(anna);
+      await answerForTeam(hidden._id, "nowhere");
+      await answerForTeam(portfolioOnly._id, "portfolio");
+      await setConsent({ scope: "everything", answer: "everywhere", askedAt: "settings", applyToAll: true });
+      for (const team of [hidden, portfolioOnly, oldNo]) {
+        expect(await answerOf(team._id, anna)).toBe("everywhere");
+      }
+      // Jón said nothing, and Anna's click is not his.
+      expect(await answerOf(hidden._id, jon)).toBe("nowhere");
+    });
+
+    it("covers hall-of-fame projects as well", async () =&gt; {
+      const guide = await createDummyGuide();
+      const weatherApp = await Return.create({
+        projectUrl: "https://github.com/example/weather",
+        liveVersion: "https://weather.example.com",
+        projectName: "Weather app",
+        comment: "A weather app",
+        owner: anna._id,
+        guide: guide._id,
+      });
+      loginAs(anna);
+      await setConsent({ scope: "return", scopeId: String(weatherApp._id), answer: "nowhere", askedAt: "settings" });
+      expect(await listFor("hall-of-fame", "everywhere")).toEqual([["Weather app", "nowhere"]]);
+      // Group projects are a different kind.
+      expect(await listFor("group-projects", "everywhere")).toEqual([]);
+    });
+
+    it("has nothing under one project to change", async () =&gt; {
+      const team = await createTeam([anna, jon]);
+      loginAs(anna);
+      const result = await setConsent({
+        scope: "team",
+        scopeId: String(team._id),
+        answer: "nowhere",
+        askedAt: "project",
+        applyToAll: true,
+      });
+      expect(result.success).toBe(false);
+      expect(await ConsentRecord.countDocuments()).toBe(0);
+    });
+  });
+});</code></pre>
+            </details>
+            <pre class="code"><code>yarn jest __tests__/serverActions/consent.test.ts</code></pre>
+            <p>
+              It fails now, because two of the files it imports do not exist. That is the point: the next three steps are done when this command passes.
+              The tests use a database that lives in memory, so they never touch your real one.
+            </p>
+          </li>
+
+          <li class="step" data-step="c4">
+            <div class="step__head"><span class="step__num"></span><h3>Saving an answer</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <p>
+              Create <code>app/serverActions/consent.ts</code> with one server action, <code>setConsent</code>.
+              It is called with <code>{ scope, scopeId?, answer, askedAt }</code> and it must:
+            </p>
+            <ol>
+              <li>Take the person from <code>auth()</code>. There is no user id in the input at all.</li>
+              <li>Insist on a <code>scopeId</code> for <code>team</code> and <code>return</code>, and refuse one for the three wide scopes.</li>
+              <li>Refuse <code>"portfolio"</code> for a wide scope. "Only my own portfolio" is an answer about one project.</li>
+              <li>For a team: check the person is a member. For a return: check it is their own.</li>
+              <li><strong>Not</strong> check whether the project is running or completed. Taking an answer back has to work for years.</li>
+              <li>Create a row. Never look for an old one to change.</li>
+            </ol>
+            <p class="note">
+              A file that starts with <code>"use server"</code> may only export async functions (types are fine). That is why the lists and the wording live in <code>constants/consent.ts</code>.
+            </p>
+            <details class="ref">
+              <summary>Show a version that passes the tests</summary>
+              <pre class="code"><code>"use server";
+import { Types } from "mongoose";
+import { z } from "zod";
+import { auth } from "../../auth";
+import { ConsentRecord } from "models/consentRecord";
+import { Return } from "models/return";
+import { Team } from "models/team";
+import { answersThatDiffer, DifferingAnswer } from "../lib/consent";
+import {
+  CONSENT_ANSWERS,
+  CONSENT_SCOPES,
+  CONSENT_WORDING,
+  PROJECT_SCOPES,
+  WIDE_SCOPES,
+} from "constants/consent";
+import {
+  ActionResult,
+  ErrorMessages,
+  failure,
+  handleActionError,
+  invalidInput,
+  success,
+  successNoData,
+} from "utils/errors";
+
+const SetConsentSchema = z
+  .object({
+    scope: z.enum(CONSENT_SCOPES),
+    scopeId: z
+      .string()
+      .refine((value) =&gt; Types.ObjectId.isValid(value), { message: "Invalid id" })
+      .optional(),
+    answer: z.enum(CONSENT_ANSWERS),
+    // "signup" is missing on purpose: only signUp itself writes that one.
+    askedAt: z.enum(["settings", "project", "portfolio-dialog"]),
+    /**
+     * Only for a wider answer: also change every narrower answer that says
+     * something else. Send it only after the person has seen that list
+     * (getConsentChange) and said yes.
+     */
+    applyToAll: z.boolean().optional(),
+  })
+  .superRefine((data, context) =&gt; {
+    const oneProject = PROJECT_SCOPES.includes(data.scope);
+    if (oneProject !== !!data.scopeId) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["scopeId"],
+        message: oneProject
+          ? "Say which project this answer is for"
+          : "This answer is not about one project",
+      });
+    }
+    if (data.applyToAll &amp;&amp; oneProject) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["applyToAll"],
+        message: "An answer for one project has nothing under it to change",
+      });
+    }
+    if (data.answer === "portfolio" &amp;&amp; !oneProject) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["answer"],
+        message: '"Only my own portfolio" is an answer for one project',
+      });
+    }
+  });
+
+export type SetConsentData = z.input&lt;typeof SetConsentSchema&gt;;
+
+const isWide = (scope: string): scope is (typeof WIDE_SCOPES)[number] =&gt;
+  (WIDE_SCOPES as readonly string[]).includes(scope);
+
+const ConsentChangeSchema = z.object({
+  scope: z.enum(WIDE_SCOPES),
+  answer: z.enum(["everywhere", "nowhere"]),
+});
+
+/**
+ * What the site shows before a wider answer is changed: the signed-in
+ * person's own narrower answers that say something else. Empty means there is
+ * nothing to ask about, and the change can simply be saved.
+ */
+export async function getConsentChange(
+  data: z.input&lt;typeof ConsentChangeSchema&gt;
+): Promise&lt;ActionResult&lt;DifferingAnswer[]&gt;&gt; {
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) return failure(ErrorMessages.NOT_LOGGED_IN);
+
+  const validated = ConsentChangeSchema.safeParse(data);
+  if (!validated.success) return invalidInput(validated.error);
+
+  try {
+    return success(
+      await answersThatDiffer(userId, validated.data.scope, validated.data.answer)
+    );
+  } catch (error) {
+    return handleActionError(
+      "getConsentChange",
+      error,
+      ErrorMessages.FAILED_TO_FETCH("your choices")
+    );
+  }
+}
+
+/**
+ * Record the signed-in person's own answer to "may my name be shown?".
+ *
+ * Three deliberate properties:
+ *
+ * 1. The subject is always `session.user.id`, never a parameter. Nobody,
+ *    teachers included, can answer on someone else's behalf.
+ * 2. Nothing here looks at whether a project is running or completed. The
+ *    pages stay online for years, so taking an answer back has to keep
+ *    working for just as long.
+ * 3. It only ever adds rows. The old answers stay as the history.
+ * 4. A wider answer leaves narrower ones alone unless `applyToAll` says
+ *    otherwise. Then the server works out which ones differ, at this moment,
+ *    and writes a new row for each. The list never comes from the browser.
+ */
+export async function setConsent(
+  data: SetConsentData
+): Promise&lt;ActionResult&lt;void&gt;&gt; {
+  const session = await auth();
+  const userId = session?.user?.id;
+  if (!userId) return failure(ErrorMessages.NOT_LOGGED_IN);
+
+  const validated = SetConsentSchema.safeParse(data);
+  if (!validated.success) return invalidInput(validated.error);
+  const { scope, scopeId, answer, askedAt, applyToAll } = validated.data;
+
+  try {
+    // An answer about one project is only yours to give if the project is.
+    if (scope === "team") {
+      const team = await Team.findById(scopeId, { members: 1 }).lean&lt;{
+        members: unknown[];
+      } | null&gt;();
+      if (!team) return failure(ErrorMessages.NOT_FOUND("Team"));
+      if (!team.members.some((member) =&gt; String(member) === userId)) {
+        return failure(ErrorMessages.NOT_AUTHORIZED);
+      }
+    }
+    if (scope === "return") {
+      const owned = await Return.exists({ _id: scopeId, owner: userId });
+      if (!owned) return failure(ErrorMessages.NOT_AUTHORIZED);
+    }
+
+    const row = {
+      subjectKind: "user",
+      subjectId: userId,
+      item: "name",
+      answer,
+      wording: CONSENT_WORDING,
+    };
+    const narrower =
+      applyToAll &amp;&amp; isWide(scope)
+        ? await answersThatDiffer(userId, scope, answer)
+        : [];
+
+    await ConsentRecord.insertMany([
+      { ...row, scopeKind: scope, ...(scopeId ? { scopeId } : {}), askedAt },
+      ...narrower.map((entry) =&gt; ({
+        ...row,
+        scopeKind: entry.scope,
+        ...(entry.scopeId ? { scopeId: entry.scopeId } : {}),
+        askedAt: "settings-all",
+      })),
+    ]);
+    return successNoData("Saved");
+  } catch (error) {
+    return handleActionError(
+      "setConsent",
+      error,
+      ErrorMessages.FAILED_TO_UPDATE("your choice")
+    );
+  }
+}</code></pre>
+            </details>
+            <p class="note">The folded version already has the parts from the step "Ask first" in it. Leave those until you get there.</p>
+          </li>
+
+          <li class="step" data-step="c5">
+            <div class="step__head"><span class="step__num"></span><h3>Reading the answers</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <p>
+              Create <code>app/lib/consent.ts</code> with one function, <code>answersForTeams(teams)</code>.
+              You hand it a list of teams and it hands back, for every team, each <em>current</em> member's answer that counts.
+            </p>
+            <ul>
+              <li><strong>One query for all the teams.</strong> The showcase page lists a whole year of teams. One query per team would be slow.</li>
+              <li><strong>The newest row wins</strong> for each person and scope. Sort oldest first and let later rows overwrite earlier ones.</li>
+              <li><strong>Then the most specific wins</strong>: call <code>answerThatCounts(project, kind, everything)</code>.</li>
+              <li><strong>People who left the team are not in the result.</strong> Only loop over <code>team.members</code>.</li>
+              <li><strong>No <code>"use server"</code> here.</strong> A server action can be called by any browser. This function is for the server only.</li>
+            </ul>
+            <div class="callout callout--plain" style="margin-top: 14px">
+              <h3>The old ticks keep working, with no migration</h3>
+              <p>
+                Students have already ticked the box on the team hub. Those answers are stored on the team, in <code>showcaseConsents</code>.
+                The reader uses one as the person's answer for that project <em>until they give a new one</em>.
+                So on the day the machine goes live nobody's name appears or disappears, and nobody has to run a script against the real database.
+              </p>
+            </div>
+            <details class="ref">
+              <summary>Show a version that passes the tests</summary>
+              <pre class="code"><code>// Not server actions: the browser must never be able to call these directly.
+import { ConsentRecord } from "models/consentRecord";
+import { Return } from "models/return";
+import { Team } from "models/team";
+import {
+  answerThatCounts,
+  ConsentAnswer,
+  ConsentScope,
+  KIND_TITLES,
+  WideScope,
+} from "constants/consent";
+
+/** As much of a team as the machine needs: lean or not, populated or not. */
+type TeamLike = {
+  _id: unknown;
+  members?: unknown[];
+  /** The old yes/no, from before the machine. Read as a fallback only. */
+  showcaseConsents?: { user: unknown; name?: boolean | null }[] | null;
+};
+
+/** As much of a stored answer as is read back. */
+type Row = {
+  subjectId: unknown;
+  scopeKind: ConsentScope;
+  scopeId?: unknown;
+  answer: ConsentAnswer;
+};
+
+/** An id, whether we were handed the id or the whole document. */
+const idOf = (value: unknown): string =&gt;
+  String((value as { _id?: unknown } | null)?._id ?? value);
+
+const key = (userId: string, scopeKind: string, scopeId?: unknown) =&gt;
+  `${userId}|${scopeKind}|${scopeId ? String(scopeId) : ""}`;
+
+/**
+ * The newest answer per person and scope. The rows must come oldest first,
+ * so that a later row overwrites an earlier one.
+ */
+const newestOf = (rows: Row[]) =&gt; {
+  const newest = new Map&lt;string, ConsentAnswer&gt;();
+  for (const row of rows) {
+    newest.set(key(String(row.subjectId), row.scopeKind, row.scopeId), row.answer);
+  }
+  return newest;
+};
+
+/**
+ * The answer that counts for every CURRENT member of every team given:
+ * teamId → (userId → answer). One query, however many teams there are.
+ *
+ * Someone who left a team is not in the result: their old answer says nothing
+ * about who is on the team now.
+ */
+export async function answersForTeams(
+  teams: TeamLike[]
+): Promise&lt;Map&lt;string, Map&lt;string, ConsentAnswer&gt;&gt;&gt; {
+  const memberIds = [
+    ...new Set(teams.flatMap((team) =&gt; (team.members ?? []).map(idOf))),
+  ];
+
+  const rows =
+    memberIds.length === 0
+      ? []
+      : await ConsentRecord.find({
+          subjectKind: "user",
+          subjectId: { $in: memberIds },
+          item: "name",
+          $or: [
+            { scopeKind: { $in: ["everything", "group-projects"] } },
+            {
+              scopeKind: "team",
+              scopeId: { $in: teams.map((team) =&gt; idOf(team._id)) },
+            },
+          ],
+        })
+          .sort({ at: 1, _id: 1 })
+          .lean&lt;Row[]&gt;();
+  const newest = newestOf(rows);
+
+  const result = new Map&lt;string, Map&lt;string, ConsentAnswer&gt;&gt;();
+  for (const team of teams) {
+    const teamId = idOf(team._id);
+    const answers = new Map&lt;string, ConsentAnswer&gt;();
+    for (const userId of (team.members ?? []).map(idOf)) {
+      answers.set(
+        userId,
+        answerThatCounts(
+          newest.get(key(userId, "team", teamId)) ?? oldAnswer(team, userId),
+          newest.get(key(userId, "group-projects")),
+          newest.get(key(userId, "everything"))
+        )
+      );
+    }
+    result.set(teamId, answers);
+  }
+  return result;
+}
+
+/**
+ * What the person ticked on the team hub before the machine existed. It counts
+ * as their answer for this project until they give a new one, so nobody's
+ * name appears or disappears on the day the machine goes live.
+ */
+function oldAnswer(team: TeamLike, userId: string): ConsentAnswer | undefined {
+  const entry = (team.showcaseConsents ?? []).find(
+    (candidate) =&gt; idOf(candidate.user) === userId
+  );
+  if (!entry) return undefined;
+  return entry.name ? "everywhere" : "nowhere";
+}
+
+/** One narrower answer that a wider one would leave standing. */
+export type DifferingAnswer = {
+  scope: Exclude&lt;ConsentScope, "everything"&gt;;
+  /** Set for "team" and "return". */
+  scopeId?: string;
+  /** What to call it when the site lists it. */
+  title: string;
+  answer: ConsentAnswer;
+};
+
+/**
+ * Before someone changes a WIDER answer: which of their NARROWER answers say
+ * something else?
+ *
+ * A wider answer never silently changes a narrower one. The site shows this
+ * list and asks; if the person says "change those too", setConsent writes a
+ * new row for each entry. An empty list means there is nothing to ask.
+ */
+export async function answersThatDiffer(
+  userId: string,
+  scope: WideScope,
+  answer: ConsentAnswer
+): Promise&lt;DifferingAnswer[]&gt; {
+  const rows = await ConsentRecord.find({
+    subjectKind: "user",
+    subjectId: userId,
+    item: "name",
+  })
+    .sort({ at: 1, _id: 1 })
+    .lean&lt;Row[]&gt;();
+  const newest = newestOf(rows);
+  const differing: DifferingAnswer[] = [];
+
+  // "Everything" is wider than the two kinds; a kind is only wider than its
+  // own projects.
+  const kinds = (["group-projects", "hall-of-fame"] as const).filter(
+    (kind) =&gt; scope === "everything" || scope === kind
+  );
+
+  if (scope === "everything") {
+    for (const kind of kinds) {
+      const own = newest.get(key(userId, kind));
+      if (own &amp;&amp; own !== answer) {
+        differing.push({ scope: kind, title: KIND_TITLES[kind], answer: own });
+      }
+    }
+  }
+
+  if (kinds.includes("group-projects")) {
+    // Only teams the person is in now, and the old team-hub tick counts.
+    const teams = await Team.find(
+      { members: userId },
+      { name: 1, projectName: 1, members: 1, showcaseConsents: 1 }
+    ).lean&lt;(TeamLike &amp; { name?: string; projectName?: string })[]&gt;();
+    for (const team of teams) {
+      const teamId = idOf(team._id);
+      const own =
+        newest.get(key(userId, "team", teamId)) ?? oldAnswer(team, userId);
+      if (own &amp;&amp; own !== answer) {
+        differing.push({
+          scope: "team",
+          scopeId: teamId,
+          title: team.projectName || team.name || "Group project",
+          answer: own,
+        });
+      }
+    }
+  }
+
+  if (kinds.includes("hall-of-fame")) {
+    const answered = rows
+      .filter((row) =&gt; row.scopeKind === "return" &amp;&amp; row.scopeId)
+      .map((row) =&gt; String(row.scopeId));
+    const returns = await Return.find(
+      { _id: { $in: [...new Set(answered)] }, owner: userId },
+      { projectName: 1 }
+    ).lean&lt;{ _id: unknown; projectName?: string }[]&gt;();
+    for (const item of returns) {
+      const returnId = idOf(item._id);
+      const own = newest.get(key(userId, "return", returnId));
+      if (own &amp;&amp; own !== answer) {
+        differing.push({
+          scope: "return",
+          scopeId: returnId,
+          title: item.projectName || "Project",
+          answer: own,
+        });
+      }
+    }
+  }
+
+  return differing;
+}</code></pre>
+            </details>
+          </li>
+
+          <li class="step" data-step="c5b">
+            <div class="step__head"><span class="step__num"></span><h3>Ask first</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <p>
+              The last eight tests are about a <em>wider</em> answer: everything, all group projects, all hall-of-fame projects.
+              Changing one of those must never change a narrower answer on its own. The machine needs two things so that the site can ask.
+            </p>
+            <p><strong>1. A list of what says something else.</strong> In <code>app/lib/consent.ts</code>, add <code>answersThatDiffer(userId, scope, answer)</code>. It returns the person's own narrower answers that differ from the answer they are about to give. Each entry has a <code>title</code> to show, the <code>scope</code>, the <code>scopeId</code> and the current <code>answer</code>.</p>
+            <ul>
+              <li><strong>Only answers that were given.</strong> A project with no answer of its own simply follows the wider one. There is nothing to ask about it.</li>
+              <li><strong>"Everything" is wider than everything else.</strong> A kind, such as all group projects, is only wider than its own projects.</li>
+              <li><strong>The old team-hub tick is an answer</strong>, so it is listed too.</li>
+              <li><strong>Only teams the person is in now, and only their own returns.</strong></li>
+            </ul>
+            <p><strong>2. Two doors for the browser.</strong> In <code>app/serverActions/consent.ts</code>:</p>
+            <ul>
+              <li><code>getConsentChange({ scope, answer })</code> returns that list for the signed-in person. It is what the dialog in Stage 3 shows. An empty list means there is nothing to ask.</li>
+              <li><code>setConsent</code> learns one more input, <code>applyToAll</code>. When it is <code>true</code>, the action works out the list <em>again, itself</em>, and adds one new row for each entry, with <code>askedAt: "settings-all"</code>. <strong>The list never comes from the browser.</strong></li>
+              <li>Without <code>applyToAll</code>, only the wider row is written and every narrower answer stays as it is.</li>
+              <li><code>applyToAll</code> is refused for one project: there is nothing under it.</li>
+            </ul>
+            <p>
+              Rows are still only added. After "change those too", the history shows the old yes, the new no, and where the new no came from.
+              A version that passes is in the two folded boxes above.
+            </p>
+          </li>
+
+          <li class="step key-step" data-step="c6">
+            <div class="step__head"><span class="step__num"></span><h3>Green</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <pre class="code"><code>yarn jest __tests__/serverActions/consent.test.ts</code></pre>
+            <pre class="term">PASS __tests__/serverActions/consent.test.ts
+Tests:       21 passed, 21 total</pre>
+            <p>
+              <strong>Do not open a pull request yet.</strong> The project has a test that fails when a file is used by nothing in the app,
+              and right now nothing uses your two new files. That test is right: a machine nobody plugs in is dead code. Stage 2 plugs it in.
+            </p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- STAGE 2 -->
+    <section class="section section--tint" id="page">
+      <div class="container">
+        <p class="kicker"><span class="badge badge-pr">Stage 2</span> Second half of pull request 1</p>
+        <h2 class="section-title">Plug in the project page and the team hub</h2>
+        <p class="section-lead">
+          The public project page stops reading the old ticks directly and asks the machine. The box on the team hub gets its new words.
+          For a visitor, nothing looks different yet. That is how you know it worked.
+        </p>
+
+        <ol class="steps steps--wide">
+          <li class="step" data-step="p1">
+            <div class="step__head"><span class="step__num"></span><h3>Give the helper the answers</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <p>
+              In <code>app/serverActions/groups/helpers.ts</code>, <code>teamShowcaseConsent(team)</code> works out who agreed by reading <code>team.showcaseConsents</code>.
+              Give it a second argument, the team's answers from the machine, and let it ask <code>mayShowName</code>:
+            </p>
+            <pre class="code"><code>export function teamShowcaseConsent(
+  /* eslint-disable-next-line @typescript-eslint/no-explicit-any -- lean() docs are untyped */
+  team: any,
+  /** This team's entry from answersForTeams() in lib/consent. */
+  answers: Map&lt;string, ConsentAnswer&gt;
+) {
+  const members: string[] = (team.members || []).map(memberId);
+  const answerOf = (id?: string): ConsentAnswer =&gt;
+    (id &amp;&amp; answers.get(id)) || "nowhere";
+  const onProjectPage = (id: string) =&gt;
+    mayShowName(answerOf(id), "project-page");
+
+  return {
+    memberCount: members.length,
+    nameAgreed: members.filter(onProjectPage).length,
+    /** Individual — a member who declines drops out, the others stay. */
+    nameAllowed: onProjectPage,
+    forViewer: (viewerId?: string) =&gt; ({
+      myName: viewerId ? onProjectPage(viewerId) : false,
+      myAnswer: answerOf(viewerId),
+    }),
+  };
+}</code></pre>
+            <p><code>myAnswer</code> is new. Add it to <code>ShowcaseConsentSummary</code> in <code>types/groupTypes.ts</code>; the team hub uses it in step 5.</p>
+          </li>
+
+          <li class="step" data-step="p2">
+            <div class="step__head"><span class="step__num"></span><h3>Let TypeScript find the callers</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <p>
+              <code>serializeTeam</code>, in the same file, calls that helper. Give it the answers too, as a <strong>required</strong> second argument:
+              <code>serializeTeam(team, answers, viewerId?)</code>. Then ask the compiler who is now wrong.
+            </p>
+            <pre class="code"><code>yarn next typegen
+yarn typecheck</code></pre>
+            <p>
+              It lists every caller: <code>getGroupProject.ts</code>, <code>getEvaluationReports.ts</code>, <code>judgeActions.ts</code> and <code>getShowcase.ts</code>.
+              Each gets the same three lines: fetch the answers once for all its teams, then hand each team its own.
+            </p>
+            <pre class="code"><code>const answers = await answersForTeams(teams);
+const serializedTeams = teams.map((team) =&gt;
+  serializeTeam(team, answers.get(String(team._id)) ?? new Map(), userId)
+);</code></pre>
+            <ul>
+              <li>Keep <code>serializeTeam</code> an ordinary function. Do not make it <code>async</code> and fetch inside it: that would be one query per team again.</li>
+              <li>In <code>getShowcase.ts</code> there are two places: the grid (many teams, one call) and the single project page.</li>
+              <li>Import it as <code>import { answersForTeams } from "../../lib/consent"</code>.</li>
+            </ul>
+            <p class="note"><code>yarn next typegen</code> is needed once in a fresh clone. Without it <code>yarn typecheck</code> reports 27 errors about <code>.svg</code> and <code>.png</code> files that have nothing to do with you.</p>
+          </li>
+
+          <li class="step" data-step="p3">
+            <div class="step__head"><span class="step__num"></span><h3>Same door, new inside</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <p>
+              <code>setShowcaseConsent</code> is what the team hub calls when the box is ticked. Keep its name and what it accepts, so its tests stay as they are.
+              Replace everything after the validation with a call to the machine:
+            </p>
+            <pre class="code"><code>  const { teamId, name } = validated.data;
+
+  // The machine checks membership and writes the row. The team hub's box is
+  // one way of asking; "everywhere" and "nowhere" are its two answers.
+  return setConsent({
+    scope: "team",
+    scopeId: teamId,
+    answer: name ? "everywhere" : "nowhere",
+    askedAt: "project",
+  });
+}</code></pre>
+            <p>It no longer writes to <code>team.showcaseConsents</code>. That field stays in the database as it is, and the reader still falls back to it.</p>
+          </li>
+
+          <li class="step" data-step="p4">
+            <div class="step__head"><span class="step__num"></span><h3>The box</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <p>
+              Create <code>app/UIcomponents/consent/ConsentChoice.tsx</code>: a tick box, the question, and "What does this mean?" that opens the explanation.
+              It works in two ways, because the site asks in two ways:
+            </p>
+            <ul>
+              <li><strong>With <code>onSave</code></strong>: it saves on the click, shows "Saved", and puts the box back if saving failed. Nobody should need a Save button to take an answer back.</li>
+              <li><strong>With <code>name</code></strong> and no <code>onSave</code>: it is an ordinary checkbox inside a form that is sent later. Sign-up uses this.</li>
+            </ul>
+            <details class="ref">
+              <summary>Show a version that passes the tests</summary>
+              <pre class="code"><code>"use client";
+
+import { useState } from "react";
+import styled from "styled-components";
+
+const Row = styled.label`
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  padding: 0.35rem 0;
+
+  input {
+    margin-top: 0.15rem;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+`;
+
+const Feedback = styled.span`
+  color: var(--primary-black-60);
+`;
+
+const Details = styled.details`
+  font-size: var(--text-xs);
+  color: var(--primary-black-60);
+  line-height: 1.5;
+
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--theme-module3-100);
+    font-size: var(--text-sm);
+  }
+
+  ul {
+    margin: 0.5rem 0 0 1.1rem;
+    display: grid;
+    gap: 0.25rem;
+  }
+`;
+
+type Props = {
+  /** The question, from CONSENT_QUESTIONS. */
+  label: string;
+  /** What is behind "What does this mean?", from CONSENT_QUESTIONS. */
+  details: readonly string[];
+  checked?: boolean;
+  disabled?: boolean;
+  /**
+   * Saves the answer the moment the box changes. Leave it out inside a form
+   * that is sent later (sign-up), and give the box a `name` instead.
+   */
+  onSave?: (next: boolean) =&gt; Promise&lt;{ success: boolean; message?: string }&gt;;
+  name?: string;
+};
+
+/**
+ * The one box the site asks with. Every place that asks "may we show your
+ * name?" draws this, so the question looks and behaves the same everywhere:
+ * it starts unticked unless the person already said yes, it saves on the
+ * click (nobody should need a Save button to take an answer back), and the
+ * full explanation is one click away.
+ */
+export const ConsentChoice = ({
+  label,
+  details,
+  checked = false,
+  disabled = false,
+  onSave,
+  name,
+}: Props) =&gt; {
+  const [value, setValue] = useState(checked);
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState&lt;string | null&gt;(null);
+
+  const change = async (next: boolean) =&gt; {
+    setValue(next);
+    if (!onSave) return;
+    setSaving(true);
+    const result = await onSave(next);
+    setSaving(false);
+    // Put the box back rather than show an answer that was never stored.
+    if (!result.success) setValue(!next);
+    setFeedback(result.success ? "Saved" : result.message || "Could not save");
+  };
+
+  return (
+    &lt;div&gt;
+      &lt;Row&gt;
+        &lt;input
+          type="checkbox"
+          name={name}
+          checked={value}
+          disabled={disabled || saving}
+          onChange={(event) =&gt; change(event.target.checked)}
+        /&gt;
+        &lt;span&gt;
+          {label}
+          {feedback &amp;&amp; &lt;Feedback role="status"&gt; · {feedback}&lt;/Feedback&gt;}
+        &lt;/span&gt;
+      &lt;/Row&gt;
+      &lt;Details&gt;
+        &lt;summary&gt;What does this mean?&lt;/summary&gt;
+        &lt;ul&gt;
+          {details.map((line) =&gt; (
+            &lt;li key={line}&gt;{line}&lt;/li&gt;
+          ))}
+        &lt;/ul&gt;
+      &lt;/Details&gt;
+    &lt;/div&gt;
+  );
+};</code></pre>
+            </details>
+            <details class="ref">
+              <summary>Show its tests: <code>__tests__/components/ConsentChoice.test.tsx</code></summary>
+              <pre class="code"><code>import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { ConsentChoice } from "UIcomponents/consent/ConsentChoice";
+
+const details = ["First thing to know.", "Second thing to know."];
+
+describe("ConsentChoice", () =&gt; {
+  it("starts unticked and shows the explanation", () =&gt; {
+    render(&lt;ConsentChoice label="Show my name" details={details} /&gt;);
+    expect(screen.getByRole("checkbox", { name: /Show my name/ })).not.toBeChecked();
+    expect(screen.getByText("What does this mean?")).toBeInTheDocument();
+    expect(screen.getByText("Second thing to know.")).toBeInTheDocument();
+  });
+
+  it("saves on the click and says so", async () =&gt; {
+    const onSave = jest.fn().mockResolvedValue({ success: true });
+    render(&lt;ConsentChoice label="Show my name" details={details} onSave={onSave} /&gt;);
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(onSave).toHaveBeenCalledWith(true);
+    await waitFor(() =&gt; expect(screen.getByRole("status")).toHaveTextContent("Saved"));
+    expect(screen.getByRole("checkbox")).toBeChecked();
+  });
+
+  it("puts the box back when the answer was not stored", async () =&gt; {
+    const onSave = jest.fn().mockResolvedValue({ success: false, message: "No connection" });
+    render(&lt;ConsentChoice label="Show my name" details={details} checked onSave={onSave} /&gt;);
+    fireEvent.click(screen.getByRole("checkbox"));
+    await waitFor(() =&gt; expect(screen.getByRole("status")).toHaveTextContent("No connection"));
+    expect(screen.getByRole("checkbox")).toBeChecked();
+  });
+
+  it("goes along with a form when it has a name and nothing to save", () =&gt; {
+    render(
+      &lt;form data-testid="form"&gt;
+        &lt;ConsentChoice label="Show my name" details={details} name="showName" /&gt;
+      &lt;/form&gt;
+    );
+    const form = screen.getByTestId("form") as HTMLFormElement;
+    expect(new FormData(form).get("showName")).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect(new FormData(form).get("showName")).toBe("on");
+  });
+});</code></pre>
+            </details>
+          </li>
+
+          <li class="step" data-step="p5">
+            <div class="step__head"><span class="step__num"></span><h3>Use the box on the team hub</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <div class="pair">
+              <figure>
+                <figcaption>Today</figcaption>
+                <div class="ui">
+                  <div class="ui__bar"><span>Team hub · Public showcase</span></div>
+                  <div class="ui__body">
+                    <div>
+                      <div class="box-row"><span class="box" aria-hidden="true"></span><span>Show my name on our public project page</span></div>
+                      <span class="more">About names and photos on the public page</span>
+                    </div>
+                  </div>
+                </div>
+              </figure>
+              <figure>
+                <figcaption>After this step</figcaption>
+                <div class="ui">
+                  <div class="ui__bar"><span>Team hub · Public showcase</span></div>
+                  <div class="ui__body">
+                    <div class="is-new">
+                      <div class="box-row"><span class="box" aria-hidden="true"></span><span>Show my name with this project publicly</span></div>
+                      <span class="more">What does this mean?</span>
+                    </div>
+                    <p class="ui__muted">2 of 4 in your team have chosen to be named so far; nobody is told who answered what.</p>
+                  </div>
+                </div>
+              </figure>
+            </div>
+            <p>In <code>app/LMS/groups/[id]/components/TeamHubTab.tsx</code>, the <code>ShowcaseConsent</code> component becomes much shorter:</p>
+            <pre class="code"><code>const ShowcaseConsent = ({
+  teamId,
+  consent,
+}: {
+  teamId: string;
+  consent: SerializedTeam["showcaseConsent"];
+}) =&gt; {
+  const router = useRouter();
+
+  const save = async (next: boolean) =&gt; {
+    const result = await setShowcaseConsent({ teamId, name: next });
+    if (result.success) router.refresh();
+    return result;
+  };
+
+  return (
+    &lt;div&gt;
+      &lt;ConsentChoice
+        label={CONSENT_QUESTIONS.project.label}
+        details={CONSENT_QUESTIONS.project.details}
+        checked={consent.myName}
+        onSave={save}
+      /&gt;
+      {consent.myAnswer === "portfolio" &amp;&amp; (
+        &lt;MutedText&gt;
+          Right now your name shows with this project on your own portfolio
+          only.
+        &lt;/MutedText&gt;
+      )}
+      {/* The FinePrint block follows, as before. */}</code></pre>
+            <ul>
+              <li>The <code>FinePrint</code> block under it stays. Cut its first paragraph down to the sentence with the count ("2 of 4 in your team…"), because the box now explains the rest. Keep the paragraph about the team photo.</li>
+              <li>The <code>ConsentRow</code> style is not used any more. Delete it.</li>
+            </ul>
+          </li>
+
+          <li class="step key-step" data-step="p6">
+            <div class="step__head"><span class="step__num"></span><h3>Check, then open pull request 1</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <pre class="code code--cmd"><code>yarn jest __tests__/serverActions/consent.test.ts __tests__/serverActions/showcase.test.ts __tests__/serverActions/groupActions.test.ts __tests__/components/ConsentChoice.test.tsx __tests__/architecture
+yarn typecheck</code></pre>
+            <p>Everything passes, and you did not edit <code>showcase.test.ts</code>. Then try it as two people:</p>
+            <ol>
+              <li>Start the app with <code>yarn dev</code> and log in as a student who is in a team with a project name.</li>
+              <li>On the team hub, tick the box. It says "Saved".</li>
+              <li>Open the public project page in a private window, where you are not logged in. The name is there.</li>
+              <li>Untick the box and reload the private window. The name is gone.</li>
+              <li>In the private window, view the page source and search for the name. It must not be anywhere.</li>
+            </ol>
+            <p class="note">In the database, <code>consentrecords</code> now has two rows for that student: the yes and the no. That is the history.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- STAGE 3 -->
+    <section class="section" id="asking">
+      <div class="container">
+        <p class="kicker"><span class="badge badge-pr">Stage 3</span> Pull request 2</p>
+        <h2 class="section-title">Ask at sign-up, and in profile settings</h2>
+        <p class="section-lead">
+          One box when the account is made, so most students are never asked again. And one place where every answer can be seen and changed.
+        </p>
+
+        <ol class="steps steps--wide">
+          <li class="step" data-step="a1">
+            <div class="step__head"><span class="step__num"></span><h3>The box on the sign-up form</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <div class="ui">
+              <div class="ui__bar"><code>/signin</code> <span>The register form</span></div>
+              <div class="ui__body">
+                <p class="ui__title">SIGN UP</p>
+                <div class="ui__field">FIRST NAME<i></i></div>
+                <div class="ui__field">LAST NAME<i></i></div>
+                <div class="ui__field">EMAIL<i></i></div>
+                <div class="ui__field">PASSWORD<i></i></div>
+                <div class="is-new">
+                  <div class="box-row"><span class="box" aria-hidden="true"></span><span>Show my name with my projects publicly</span></div>
+                  <span class="more">What does this mean?</span>
+                </div>
+                <div class="ui__btns"><span>CANCEL</span><span class="is-solid">REGISTER</span></div>
+              </div>
+            </div>
+            <p>In <code>app/components/auth/registerForm/RegisterForm.tsx</code>, put the box between the password field and the buttons:</p>
+            <pre class="code"><code>&lt;ConsentChoice
+  name="showName"
+  label={CONSENT_QUESTIONS.everything.label}
+  details={CONSENT_QUESTIONS.everything.details}
+  disabled={isPending || state?.success}
+/&gt;</code></pre>
+            <ul>
+              <li>It starts <strong>unticked</strong>. A box that is ticked for you is not you saying yes.</li>
+              <li>It is not <code>required</code>. Someone who leaves it alone can still register.</li>
+            </ul>
+          </li>
+
+          <li class="step" data-step="a2">
+            <div class="step__head"><span class="step__num"></span><h3>Save it when the account is made</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <p>
+              In <code>app/serverActions/signUp.ts</code>, read the box before the <code>try</code>. A checkbox is only in the form data when it is ticked:
+            </p>
+            <pre class="code"><code>const showName = formData.get("showName") === "on";</code></pre>
+            <p>Then keep the user that <code>User.create</code> returns, and write one row for "everything":</p>
+            <pre class="code"><code>const user = await User.create({
+  name: firstName + " " + lastName,
+  email,
+  password,
+  role: "user",
+  status: "pending",
+});
+
+if (showName) {
+  // If this fails the account still exists and the answer is "no", which
+  // is the safe side. They can tick the box in their settings instead.
+  try {
+    await ConsentRecord.create({
+      subjectKind: "user",
+      subjectId: user._id,
+      item: "name",
+      scopeKind: "everything",
+      answer: "everywhere",
+      wording: CONSENT_WORDING,
+      askedAt: "signup",
+    });
+  } catch (error) {
+    logError("signUp", error, { step: "consent" });
+  }
+}</code></pre>
+            <ul>
+              <li>This is the only place that writes a row without going through <code>setConsent</code>, because nobody is logged in yet.</li>
+              <li>If writing the row fails, the account is still made and the answer is "no". A lost yes can be given again. A yes nobody gave cannot be taken back in time.</li>
+            </ul>
+            <p>Add these two tests inside <code>describe("the machine")</code> in <code>consent.test.ts</code>:</p>
+            <details class="ref">
+              <summary>Show the two tests, and the three things to add at the top of the file</summary>
+              <pre class="code"><code>// At the top, next to the other imports:
+import { User, UserDocument } from "models/user";   // replaces the UserDocument-only import
+import { signUp } from "serverActions/signUp";
+
+// Next to the other jest.mock lines. Sign-up is rate limited per connection,
+// and the real limiter needs things a test does not have.
+jest.mock("utils/rateLimit", () =&gt; ({
+  consume: jest.fn().mockResolvedValue({ allowed: true, retryAfterSeconds: 0 }),
+  rateLimitKey: jest.fn().mockReturnValue("key"),
+}));
+jest.mock("../../app/lib/clientIp", () =&gt; ({
+  getClientIp: jest.fn().mockResolvedValue("203.0.113.1"),
+}));
+
+// Inside describe("the machine"), after the last test:
+  describe("at sign-up", () =&gt; {
+    const form = (ticked: boolean) =&gt; {
+      const data = new FormData();
+      data.set("firstName", "Katla");
+      data.set("lastName", "Example");
+      data.set("email", "katla@example.com");
+      data.set("password", "password123");
+      if (ticked) data.set("showName", "on");
+      return data;
+    };
+
+    it("writes nothing when the box is left alone", async () =&gt; {
+      expect((await signUp(undefined, form(false))).success).toBe(true);
+      expect(await ConsentRecord.countDocuments()).toBe(0);
+    });
+
+    it("writes one answer for everything when the box is ticked", async () =&gt; {
+      expect((await signUp(undefined, form(true))).success).toBe(true);
+      const katla = await User.findOne({ email: "katla@example.com" });
+      const rows = await ConsentRecord.find().lean();
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        subjectId: katla._id,
+        scopeKind: "everything",
+        answer: "everywhere",
+        askedAt: "signup",
+      });
+    });
+  });</code></pre>
+            </details>
+            <pre class="code code--cmd"><code>yarn jest __tests__/serverActions/consent.test.ts __tests__/serverActions/signUp.test.ts __tests__/components/RegisterForm.test.tsx</code></pre>
+          </li>
+
+          <li class="step" data-step="a3">
+            <div class="step__head"><span class="step__num"></span><h3>The section in profile settings</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <p>
+              The profile opens when you click your profile picture. It is <code>EditProfileScreen</code> in <code>app/components/user/profile/profile.tsx</code>.
+              Add a section under the existing fields. <strong>This step has no finished version: it is yours to design.</strong>
+            </p>
+            <div class="ui">
+              <div class="ui__bar"><span>Profile, under FAVORITE BAND/ARTIST</span></div>
+              <div class="ui__body">
+                <div class="is-new">
+                  <p class="ui__field" style="margin-bottom: 8px">YOUR NAME IN PUBLIC</p>
+                  <div class="box-row"><span class="box is-on" aria-hidden="true"></span><span>Show my name with my projects publicly</span></div>
+                  <span class="more">What does this mean?</span>
+                  <div class="box-row is-sub" style="margin-top: 10px"><span class="box is-on" aria-hidden="true"></span><span>With my group projects</span></div>
+                  <div class="box-row is-sub"><span class="box is-on" aria-hidden="true"></span><span>With my hall-of-fame projects on the front page</span></div>
+                  <p class="ui__field" style="margin: 14px 0 0">PROJECT BY PROJECT</p>
+                  <div class="proj"><span>Tidewatch<small>Group project</small></span><span class="pick">Only my own portfolio</span></div>
+                  <div class="proj"><span>Harbour Lights<small>Group project</small></span><span class="pick">Everywhere</span></div>
+                  <div class="proj"><span>Weather app<small>Hall of fame</small></span><span class="pick">Everywhere</span></div>
+                </div>
+              </div>
+            </div>
+            <p>What it needs:</p>
+            <ul>
+              <li><strong>A way to read.</strong> A new server action, say <code>getMyConsents()</code>, that returns the signed-in person's answer at each level and the list of their projects with the answer that counts for each.</li>
+              <li><strong>Each control saves through <code>setConsent</code></strong> at its own level, with <code>askedAt: "settings"</code>: the top box writes <code>everything</code>, the two under it write <code>group-projects</code> and <code>hall-of-fame</code>, a row in the list writes <code>team</code> or <code>return</code> with the id.</li>
+              <li><strong>Each control shows the answer that counts</strong> at its level, not only what was clicked there. If the top box is on and nothing else was said, every project shows "Everywhere".</li>
+              <li><strong>The three boxes at the top ask first.</strong> They are wider answers, so before saving one, call <code>getConsentChange({ scope, answer })</code>. If the list is empty, save. If it is not, show the dialog below.</li>
+              <li><strong>It saves on the click.</strong> The profile's SAVE button is for the fields above it. An answer about your name should not wait for it.</li>
+              <li><strong>Use <code>ConsentChoice</code></strong> for the boxes, so the question reads the same as at sign-up.</li>
+            </ul>
+            <p>Here Katla unticks the top box, and two of her projects say something else:</p>
+            <div class="is-new" style="max-width: 560px"><div class="dialog">
+              <h4>Two of your projects say something else</h4>
+              <p>You are switching off "Show my name with my projects publicly".</p>
+              <p style="margin-top: 8px"><strong>Tidewatch</strong>: only my own portfolio<br /><strong>Harbour Lights</strong>: everywhere</p>
+              <div class="dialog__btns"><span>Switch those off too</span><span>Keep those as they are</span><span class="is-plain">Cancel</span></div>
+            </div></div>
+            <ul style="margin-top: 14px">
+              <li><strong>"Switch those off too"</strong> calls <code>setConsent</code> with <code>applyToAll: true</code>. When the box is being ticked, the button reads "Show my name on those too".</li>
+              <li><strong>"Keep those as they are"</strong> calls <code>setConsent</code> without it. The top box changes and those projects do not.</li>
+              <li><strong>"Cancel"</strong> saves nothing, and the box goes back to where it was.</li>
+              <li><strong>Name the projects, and what each one says now.</strong> "Are you sure?" tells nobody anything. With "only my own portfolio" in the list, the student can see that the project will also leave their portfolio.</li>
+              <li><strong>Read the answers again after every save</strong>, so the list under the boxes shows what counts now.</li>
+              <li><strong>No dialog at sign-up.</strong> A new account has no answers yet, so there is never anything to list.</li>
+            </ul>
+            <p>Tests to write: the levels read back correctly; a person only ever sees their own projects; changing one project does not change another; with a project that says something else, a top box opens the dialog; "Cancel" saves nothing.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- STAGE 4 -->
+    <section class="section section--tint" id="front">
+      <div class="container">
+        <p class="kicker"><span class="badge badge-pr">Stage 4</span> Pull request 3</p>
+        <h2 class="section-title">The front page gallery and the comment form</h2>
+        <p class="section-lead">
+          Two places that show something of a student to the public today without asking or telling. No finished versions in this stage:
+          you have built the pattern twice by now.
+        </p>
+
+        <ol class="steps steps--wide">
+          <li class="step" data-step="f1">
+            <div class="step__head"><span class="step__num"></span><h3>Teach the reader about single projects</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <p>
+              In <code>app/lib/consent.ts</code>, add <code>answersForReturns(returns)</code>. It is <code>answersForTeams</code> again with different words:
+              one owner in place of the members, <code>hall-of-fame</code> in place of <code>group-projects</code>, <code>return</code> in place of <code>team</code>.
+              There is no old tick to fall back to. Write its tests first.
+            </p>
+          </li>
+
+          <li class="step" data-step="f2">
+            <div class="step__head"><span class="step__num"></span><h3>"by Name" only with a yes</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <div class="pair">
+              <figure>
+                <figcaption>The author said yes</figcaption>
+                <div class="card">
+                  <div class="card__img"></div>
+                  <div class="card__body"><span class="card__star">★ 4</span><p class="card__title">Weather app</p><p class="card__by">by Katla</p></div>
+                </div>
+              </figure>
+              <figure>
+                <figcaption>No answer, or no</figcaption>
+                <div class="card">
+                  <div class="card__img"></div>
+                  <div class="card__body"><span class="card__star">★ 4</span><p class="card__title">Weather app</p><p class="card__by"></p></div>
+                </div>
+              </figure>
+            </div>
+            <p>The same file, <code>app/serverActions/getGallery.ts</code>, feeds two pages. They are not the same:</p>
+            <ul>
+              <li><code>getGalleryItems()</code> fills the <strong>front page</strong>, which anyone can open. This is the one to change.</li>
+              <li><code>getAllGalleryItems()</code> fills the <strong>Hall of Fame</strong>, which is behind the login. Classmates see each other's names inside the school anyway. Leave it.</li>
+            </ul>
+            <p>What to change for the front page:</p>
+            <ul>
+              <li>The database query needs to know who owns each return, so the machine can be asked. Keep that id on the server: it must not be in what the page receives.</li>
+              <li>Where the author has not said yes, set <code>studentName</code> to <code>null</code> <strong>on the server</strong>. The type becomes <code>string | null</code>.</li>
+              <li><code>GalleryItem.tsx</code> prints the name in four places: the "by" line and three image descriptions like "Katla's project". All four need a version without a name.</li>
+              <li><code>Gallery.tsx</code> searches by name. It must not crash on <code>null</code>.</li>
+              <li>Extend <code>__tests__/serverActions/getGallery.test.ts</code>: no answer means no name on the front page; a yes means the name; the Hall of Fame list is unchanged.</li>
+            </ul>
+            <p class="note">
+              Whether a project without a yes is shown with no name, or left off the front page, is still on the
+              <a href="../hi-consent/index.html#open">open list</a>. The drawing shows the suggestion. Ask before you build.
+            </p>
+          </li>
+
+          <li class="step" data-step="f3">
+            <div class="step__head"><span class="step__num"></span><h3>Tell students before they write</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <div class="ui">
+              <div class="ui__bar"><span>Evaluate another team · Overall comment</span></div>
+              <div class="ui__body">
+                <div class="ui__field">ANYTHING ABOUT THE WHOLE PRESENTATION?<i class="tall"></i></div>
+                <div class="is-new">
+                  <p class="ui__muted">
+                    The team can choose to show comments on their public project page. Yours would be signed "Another student", never with your name.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <p>
+              A team can publish comments it received. A classmate's comment is always signed "Another student", so there is nothing to agree to.
+              The student should still know before they write, and today the form does not say.
+            </p>
+            <ul>
+              <li>The form is <code>app/LMS/groups/[id]/components/TeamEvalForm.tsx</code>. Teachers and judges use the same form, and for them the sentence is not true: they are named.</li>
+              <li>So the form needs to be told who is writing. Add a prop, and show the line to students only. The student's form is rendered from <code>EvaluateTab.tsx</code>.</li>
+              <li>This step does not use the machine at all. It is here because it is the same promise: say what will be public before it is.</li>
+            </ul>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- STAGE 5 -->
+    <section class="section" id="portfolio">
+      <div class="container">
+        <p class="kicker"><span class="badge badge-pr">Stage 5</span> Pull request 4</p>
+        <h2 class="section-title">The portfolio card and its dialog</h2>
+        <p class="section-lead">
+          The feature that started all this. <a href="../hi-consent/index.html#portfolio">Part 5 of the first handout</a> describes the card and what to store.
+          This stage is only about where it meets the machine.
+        </p>
+
+        <ol class="steps steps--wide">
+          <li class="step" data-step="o1">
+            <div class="step__head"><span class="step__num"></span><h3>The names on a card</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <p>When the public portfolio is read, each linked group project asks the machine two questions:</p>
+            <pre class="code"><code>const answers = (await answersForTeams([team])).get(String(team._id)) ?? new Map();
+
+// 1. May the project be on this person's portfolio at all?
+const ownerMay = mayShowName(answers.get(ownerId) ?? "nowhere", "own-portfolio");
+
+// 2. Which teammates may be named on the card?
+const named = team.members.filter(
+  (member) =&gt;
+    String(member._id) !== ownerId &amp;&amp;
+    mayShowName(answers.get(String(member._id)) ?? "nowhere", "teammate-portfolio")
+);</code></pre>
+            <ul>
+              <li>If the first answer is no, or the owner has left the team, leave the card out. Do not show an error.</li>
+              <li>A portfolio with several group projects should fetch the answers for all of them in one call.</li>
+              <li>Send only the names in <code>named</code> to the page. The other members are not in the data at all.</li>
+            </ul>
+          </li>
+
+          <li class="step" data-step="o2">
+            <div class="step__head"><span class="step__num"></span><h3>"Add from my projects", and the dialog</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <div class="pair">
+              <figure>
+                <figcaption>In the builder's Projects step</figcaption>
+                <div class="ui">
+                  <div class="ui__bar"><span>Portfolio builder · Projects</span></div>
+                  <div class="ui__body">
+                    <div class="is-new">
+                      <p class="ui__field">ADD FROM MY PROJECTS</p>
+                      <div class="proj"><span>Tidewatch<small>Group project · team of 4</small></span><span class="pill-btn">Add</span></div>
+                      <div class="proj"><span>Weather app<small>Hall of fame</small></span><span class="pill-btn">Add</span></div>
+                    </div>
+                    <div class="ui__btns"><span>+ ADD PROJECT</span></div>
+                  </div>
+                </div>
+              </figure>
+              <figure>
+                <figcaption>If their answer for it is "nowhere", or missing</figcaption>
+                <div class="dialog" role="img" aria-label="Dialog: Add Tidewatch to your portfolio? Buttons: Portfolio and project page, Portfolio only, Cancel.">
+                  <h4>Add Tidewatch to your portfolio?</h4>
+                  <p>You chose not to show your name with this project. Your portfolio has your name on it, so visitors will see that you worked on Tidewatch.</p>
+                  <p style="margin-top: 8px">Where should your name appear with it?</p>
+                  <div class="dialog__btns"><span>Portfolio and project page</span><span>Portfolio only</span><span class="is-plain">Cancel</span></div>
+                </div>
+              </figure>
+            </div>
+            <p>The two buttons save two different answers, and both say where the question was asked:</p>
+            <pre class="code"><code>// "Portfolio and project page"
+await setConsent({ scope: "team", scopeId: teamId, answer: "everywhere", askedAt: "portfolio-dialog" });
+
+// "Portfolio only"
+await setConsent({ scope: "team", scopeId: teamId, answer: "portfolio", askedAt: "portfolio-dialog" });</code></pre>
+            <ul>
+              <li>Show the dialog only when <code>mayShowName(theirAnswer, "own-portfolio")</code> is false. Someone who already said "everywhere" just gets the card.</li>
+              <li>Add the card only after the save succeeded. Cancel adds nothing and saves nothing.</li>
+              <li>No button is the default. Pressing Enter by accident must not publish a name.</li>
+            </ul>
+          </li>
+
+          <li class="step" data-step="o3">
+            <div class="step__head"><span class="step__num"></span><h3>Check it as three people</h3><label class="done"><input type="checkbox" /> Done</label></div>
+            <ol>
+              <li>Anna, Jón and Katla are in one team. Anna said nothing, Jón ticked the sign-up box, Katla said "nowhere" for this project.</li>
+              <li>Anna adds the project to her portfolio. The dialog appears. She picks "Portfolio only".</li>
+              <li>In a private window: Anna's portfolio shows the card with "With Jón". The public project page shows Jón only.</li>
+              <li>Jón switches the project to "nowhere" in his settings. Reload Anna's portfolio: the card is there, with no names line.</li>
+              <li>View the page source of Anna's portfolio and search for Jón and Katla. Neither is there.</li>
+            </ol>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- STUCK -->
+    <section class="section section--tint" id="stuck">
+      <div class="container container--narrow">
+        <p class="kicker">Stuck?</p>
+        <h2 class="section-title">Find your message</h2>
+        <p class="section-lead">Each of these was met while building the version in the grey boxes.</p>
+
+        <div class="faq fixes">
+          <details>
+            <summary>"Nothing the app loads imports these files, directly or indirectly"</summary>
+            <p>
+              From <code>__tests__/architecture/unusedCode.test.ts</code>. You have built a file that no page uses yet.
+              Between Stage 1 and Stage 2 that is expected: finish Stage 2. Anywhere else, either use the file or delete it. A test importing it does not count.
+            </p>
+          </details>
+          <details>
+            <summary><code>yarn typecheck</code> shows 27 errors about <code>.svg</code> and <code>.png</code> files</summary>
+            <p>A fresh clone is missing a file that Next.js generates. Run <code>yarn next typegen</code> once, then <code>yarn typecheck</code> again.</p>
+          </details>
+          <details>
+            <summary>A test in <code>architecture/modelsAutoConnect</code> fails</summary>
+            <p>In your model file, <code>import "models/autoConnect";</code> has to be the first import, above everything else.</p>
+          </details>
+          <details>
+            <summary>An error about exporting something from a <code>"use server"</code> file</summary>
+            <p>Such a file may only export async functions. Move constants and helper functions to <code>app/constants/consent.ts</code> or <code>app/lib/consent.ts</code>. Exporting a type is fine.</p>
+          </details>
+          <details>
+            <summary>A test in <code>architecture/featureBoundaries</code> fails</summary>
+            <p>
+              A file in one feature imports from another feature's folder. The machine lives in shared places on purpose
+              (<code>app/constants</code>, <code>app/lib</code>, <code>app/models</code>, <code>app/UIcomponents</code>, <code>app/serverActions/consent.ts</code>), so every feature may import it.
+              Import from there, not from <code>app/serverActions/groups</code>.
+            </p>
+          </details>
+          <details>
+            <summary>"Please define the MONGODB_CONNECTION environment variable inside .env.local"</summary>
+            <p>
+              A few older test files fail when there is no <code>.env.local</code>. Yours do not need it.
+              Make the file as the <a href="../hi-setup/index.html#project">setup handout</a> describes, or run only the tests named in this page.
+            </p>
+          </details>
+          <details>
+            <summary>I unticked the box and the name is still on the public page</summary>
+            <ul>
+              <li>Is some code still reading <code>team.showcaseConsents</code> directly? Only the fallback inside <code>app/lib/consent.ts</code> should.</li>
+              <li>Did the person tick the box before the machine existed? A new "no" beats the old tick. If it does not, your reader has the order the wrong way round.</li>
+              <li>Did they answer for that one project too? The most specific answer wins, and a wider answer only changes it when they chose "change those too". Look at their rows in <code>consentrecords</code>, oldest first, and work it out by hand with <code>answerThatCounts</code>.</li>
+            </ul>
+          </details>
+          <details>
+            <summary>The name is hidden on the page but I can find it in the page source</summary>
+            <p>Then it was hidden in a component, not on the server. Go back to the function that builds the data and leave the name out there.</p>
+          </details>
+          <details>
+            <summary>None of these</summary>
+            <p>Copy the exact message from the terminal and bring it to class, or paste it to your AI assistant together with what you were doing. Leave the connection string out of what you paste.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <img src="../hi-git/assets/logo.svg" alt="Vefskólinn" width="100" height="28" />
+    <p>Questions? Ask in class.</p>
+  </footer>
+
+  <script>
+    document.documentElement.classList.remove("no-js");
+
+    const store = {
+      get(key, fallback) {
+        try {
+          const raw = localStorage.getItem("hi-machine:" + key);
+          return raw === null ? fallback : JSON.parse(raw);
+        } catch {
+          return fallback;
+        }
+      },
+      set(key, value) {
+        try {
+          localStorage.setItem("hi-machine:" + key, JSON.stringify(value));
+        } catch {}
+      },
+    };
+
+    document.querySelectorAll("pre.code").forEach((pre) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "copy-btn";
+      btn.textContent = "Copy";
+      btn.setAttribute("aria-label", "Copy");
+      btn.addEventListener("click", async () => {
+        const code = pre.querySelector("code");
+        try {
+          await navigator.clipboard.writeText(code.textContent);
+          btn.textContent = "Copied";
+        } catch {
+          const range = document.createRange();
+          range.selectNodeContents(code);
+          const sel = getSelection();
+          sel.removeAllRanges();
+          sel.addRange(range);
+          btn.textContent = "Selected";
+        }
+        btn.classList.add("copied");
+        setTimeout(() => {
+          btn.textContent = "Copy";
+          btn.classList.remove("copied");
+        }, 1600);
+      });
+      pre.appendChild(btn);
+    });
+
+    const steps = document.querySelectorAll(".step[data-step]");
+    const pill = document.getElementById("progress-pill");
+    const doneSteps = new Set(store.get("steps", []));
+
+    function updatePill() {
+      const done = [...steps].filter((s) => doneSteps.has(s.dataset.step)).length;
+      pill.textContent = done + " / " + steps.length + " steps done";
+      pill.classList.toggle("complete", done === steps.length);
+    }
+
+    steps.forEach((step) => {
+      const box = step.querySelector(".done input");
+      const id = step.dataset.step;
+      box.checked = doneSteps.has(id);
+      step.classList.toggle("is-done", box.checked);
+      box.addEventListener("change", () => {
+        if (box.checked) doneSteps.add(id);
+        else doneSteps.delete(id);
+        step.classList.toggle("is-done", box.checked);
+        store.set("steps", [...doneSteps]);
+        updatePill();
+      });
+    });
+    updatePill();
+  </script>
+</body>
+</html>
