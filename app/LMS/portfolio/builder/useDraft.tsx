@@ -75,10 +75,7 @@ export function useDraft() {
   const [slugOverride, setSlugOverride] = useState<string | null>(null);
   const [publishedSlug, setPublishedSlug] = useState<string | null>(null);
   const [visibility, setVisibility] = useState<"public" | "hidden">("public");
-  
-  // Conflict detection state (Issue 1 & 2)
-  const [conflictDetected, setConflictDetected] = useState(false);
-  const [conflictRemoteVersion, setConflictRemoteVersion] = useState<LocalDraft | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   
   // Debounce timer for autosave (Issue 1)
   const debounceTimerRef = useRef<number | null>(null);
@@ -181,19 +178,31 @@ export function useDraft() {
               const serverTime = new Date(result.data.updatedAt).getTime();
               
               if (serverTime > draftTime) {
-                // Server has a newer version - show conflict dialog
-                setConflictRemoteVersion({
+                localStorage.removeItem(key);
+                const availableFrom = new Date(
+                  result.data.content.availability.availableFrom
+                );
+
+                if (Number.isNaN(availableFrom.getTime())) {
+                  throw new Error("Invalid availability date");
+                }
+
+                setDraft({
                   content: {
                     ...result.data.content,
                     availability: {
                       ...result.data.content.availability,
-                      availableFrom: new Date(result.data.content.availability.availableFrom),
+                      availableFrom,
                     },
                   },
-                  savedAt: result.data.updatedAt,
+                  savedAt: "",
                   basedOn: result.data.updatedAt,
                 });
-                setConflictDetected(true);
+                setHasLocalChanges(false);
+                setNotice(
+                  "A newer version was published on another device, so we loaded it."
+                );
+                return;
               }
             }
             setIsLoaded(true);
@@ -443,7 +452,7 @@ export function useDraft() {
     debounceTimerRef.current = window.setTimeout(() => {
       saveDraft();
       debounceTimerRef.current = null;
-    }, 2000);
+    }, 500);
   }, [saveDraft]);
 
   // Automatically save whenever the student makes changes (with debouncing)
@@ -462,40 +471,39 @@ export function useDraft() {
       if (event.key !== storageKey || event.newValue === null) return;
       
       try {
+        if (debounceTimerRef.current !== null) return;
+
         const remoteVersion = JSON.parse(event.newValue) as LocalDraft;
-        
-        // Check if remote has newer changes than current state
-        if (remoteVersion.savedAt && draft.savedAt && 
-            new Date(remoteVersion.savedAt) > new Date(draft.savedAt)) {
-          
-          // Conflict detected - another tab has newer changes
-          console.warn("Portfolio conflict: another tab has newer changes");
-          setConflictRemoteVersion(remoteVersion);
-          setConflictDetected(true);
+
+        const remoteTime = Date.parse(remoteVersion.savedAt);
+        const currentTime = Date.parse(draft.savedAt);
+        if (
+          Number.isFinite(remoteTime) &&
+          Number.isFinite(currentTime) &&
+          remoteTime < currentTime
+        ) {
           return;
         }
-        
-        // If remote is definitely newer, quietly update our state
-        if (!draft.savedAt || 
-            (remoteVersion.savedAt && new Date(remoteVersion.savedAt) > new Date(draft.savedAt))) {
-          
-          const availableFrom = new Date(
-            remoteVersion.content.availability.availableFrom
-          );
-          
-          setDraft({
-            ...remoteVersion,
-            content: {
-              ...remoteVersion.content,
-              availability: {
-                ...remoteVersion.content.availability,
-                availableFrom,
-              },
-            },
-          });
-          
-          setHasLocalChanges(false);
+
+        const availableFrom = new Date(
+          remoteVersion.content.availability.availableFrom
+        );
+
+        if (Number.isNaN(availableFrom.getTime())) {
+          throw new Error("Invalid availability date");
         }
+
+        setDraft({
+          ...remoteVersion,
+          content: {
+            ...remoteVersion.content,
+            availability: {
+              ...remoteVersion.content.availability,
+              availableFrom,
+            },
+          },
+        });
+        setHasLocalChanges(false);
       } catch (error) {
         console.warn("Could not parse remote draft from other tab:", error);
       }
@@ -544,8 +552,6 @@ export function useDraft() {
       setSlugOverride(result.data.slug);
       setPublishedSlug(result.data.slug);
       setVisibility(result.data.visibility);
-      setConflictDetected(false);
-      setConflictRemoteVersion(null);
       setDraft((current) => ({
         ...current,
         content: {
@@ -591,28 +597,6 @@ export function useDraft() {
   const publishDraft = async (): Promise<boolean> =>
     (await publishDraftResult()).success;
 
-  // Resolve version conflict (Issue 1 & 2 fix)
-  const resolveConflict = (choice: "keep" | "remote") => {
-    if (choice === "remote" && conflictRemoteVersion) {
-      const availableFrom = new Date(
-        conflictRemoteVersion.content.availability.availableFrom
-      );
-      setDraft({
-        ...conflictRemoteVersion,
-        content: {
-          ...conflictRemoteVersion.content,
-          availability: {
-            ...conflictRemoteVersion.content.availability,
-            availableFrom,
-          },
-        },
-      });
-      setHasLocalChanges(false);
-    }
-    setConflictDetected(false);
-    setConflictRemoteVersion(null);
-  };
-
   return {
     draft,
     isLoaded,
@@ -638,8 +622,6 @@ export function useDraft() {
     publishedSlug,
     visibility,
     setVisibility,
-    conflictDetected,
-    conflictRemoteVersion,
-    resolveConflict,
+    notice,
   };
 }

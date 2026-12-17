@@ -58,7 +58,7 @@ describe("useDraft", () => {
 
     // Advance timers to trigger debounced autosave
     act(() => {
-      jest.advanceTimersByTime(2000);
+      jest.advanceTimersByTime(500);
     });
 
     // Check that the browser saved the new name
@@ -268,7 +268,7 @@ describe("useDraft", () => {
 
       // Advance timers to trigger debounced autosave
       act(() => {
-        jest.advanceTimersByTime(2000);
+        jest.advanceTimersByTime(500);
       });
 
       // The hook should show a helpful error
@@ -368,12 +368,12 @@ describe("useDraft", () => {
     expect(result.current.hasLocalChanges).toBe(false);
     expect(result.current.publishedSlug).toBe("anna-jonsdottir");
     unmount();
-    act(() => jest.advanceTimersByTime(2000));
+    act(() => jest.advanceTimersByTime(500));
     expect(localStorage.getItem("portfolio-draft:test-student")).toBeNull();
   });
 });
 
-describe("useDraft - Version Conflict Management (Issue #2)", () => {
+describe("useDraft - Published version updates", () => {
   beforeEach(() => {
     localStorage.clear();
     jest.clearAllMocks();
@@ -390,7 +390,7 @@ describe("useDraft - Version Conflict Management (Issue #2)", () => {
     });
   });
 
-  test("detects when published portfolio is newer than local draft", async () => {
+  test("loads a newer published portfolio and removes the old local draft", async () => {
     const oldDraftTime = new Date("2026-11-20T10:00:00.000Z");
     const newPublishTime = new Date("2026-11-21T15:00:00.000Z");
 
@@ -398,110 +398,6 @@ describe("useDraft - Version Conflict Management (Issue #2)", () => {
       "portfolio-draft:test-student",
       JSON.stringify({
         content: mockPortfolioContent,
-        savedAt: oldDraftTime.toISOString(),
-        basedOn: oldDraftTime.toISOString(),
-      })
-    );
-
-    jest.mocked(getMyPortfolio).mockResolvedValue({
-      success: true,
-      data: {
-        content: {
-          ...mockPortfolioContent,
-          availability: {
-            ...mockPortfolioContent.availability,
-            availableFrom:
-              mockPortfolioContent.availability.availableFrom.toISOString(),
-          },
-        },
-        slug: "anna-published",
-        visibility: "public",
-        publishedAt: "2026-11-20T10:00:00.000Z",
-        updatedAt: newPublishTime.toISOString(),
-      },
-    });
-
-    const { result } = renderHook(() => useDraft());
-
-    await waitFor(() => {
-      expect(result.current.isLoaded).toBe(true);
-    });
-
-    expect(result.current.conflictDetected).toBe(true);
-    expect(result.current.conflictRemoteVersion).toBeDefined();
-  });
-
-  test("resolves conflict by keeping local draft", async () => {
-    const oldDraftTime = new Date("2026-11-20T10:00:00.000Z");
-    const newPublishTime = new Date("2026-11-21T15:00:00.000Z");
-
-    localStorage.setItem(
-      "portfolio-draft:test-student",
-      JSON.stringify({
-        content: {
-          ...mockPortfolioContent,
-          profile: {
-            ...mockPortfolioContent.profile,
-            name: "My Draft Name",
-          },
-        },
-        savedAt: oldDraftTime.toISOString(),
-        basedOn: oldDraftTime.toISOString(),
-      })
-    );
-
-    jest.mocked(getMyPortfolio).mockResolvedValue({
-      success: true,
-      data: {
-        content: {
-          ...mockPortfolioContent,
-          profile: {
-            ...mockPortfolioContent.profile,
-            name: "Published Name",
-          },
-          availability: {
-            ...mockPortfolioContent.availability,
-            availableFrom:
-              mockPortfolioContent.availability.availableFrom.toISOString(),
-          },
-        },
-        slug: "anna-published",
-        visibility: "public",
-        publishedAt: "2026-11-20T10:00:00.000Z",
-        updatedAt: newPublishTime.toISOString(),
-      },
-    });
-
-    const { result } = renderHook(() => useDraft());
-
-    await waitFor(() => {
-      expect(result.current.isLoaded).toBe(true);
-    });
-
-    expect(result.current.conflictDetected).toBe(true);
-
-    act(() => {
-      result.current.resolveConflict("keep");
-    });
-
-    expect(result.current.conflictDetected).toBe(false);
-    expect(result.current.draft.content.profile.name).toBe("My Draft Name");
-  });
-
-  test("resolves conflict by using remote version", async () => {
-    const oldDraftTime = new Date("2026-11-20T10:00:00.000Z");
-    const newPublishTime = new Date("2026-11-21T15:00:00.000Z");
-
-    localStorage.setItem(
-      "portfolio-draft:test-student",
-      JSON.stringify({
-        content: {
-          ...mockPortfolioContent,
-          profile: {
-            ...mockPortfolioContent.profile,
-            name: "My Old Draft",
-          },
-        },
         savedAt: oldDraftTime.toISOString(),
         basedOn: oldDraftTime.toISOString(),
       })
@@ -535,16 +431,11 @@ describe("useDraft - Version Conflict Management (Issue #2)", () => {
       expect(result.current.isLoaded).toBe(true);
     });
 
-    expect(result.current.conflictDetected).toBe(true);
-
-    act(() => {
-      result.current.resolveConflict("remote");
-    });
-
-    expect(result.current.conflictDetected).toBe(false);
-    expect(result.current.draft.content.profile.name).toBe(
-      "Latest Published Version"
+    expect(result.current.draft.content.profile.name).toBe("Latest Published Version");
+    expect(result.current.notice).toBe(
+      "A newer version was published on another device, so we loaded it."
     );
+    expect(localStorage.getItem("portfolio-draft:test-student")).toBeNull();
     expect(result.current.hasLocalChanges).toBe(false);
   });
 });
@@ -569,7 +460,7 @@ describe("useDraft - Multi-Tab Synchronization (Issue #1)", () => {
     jest.useRealTimers();
   });
 
-  test("debounces autosave to 2 seconds", async () => {
+  test("debounces autosave to 500 milliseconds", async () => {
     const { result } = renderHook(() => useDraft());
 
     await waitFor(() => {
@@ -582,11 +473,11 @@ describe("useDraft - Multi-Tab Synchronization (Issue #1)", () => {
       result.current.updateProfile({ location: "Iceland" });
     });
 
-    // No save yet (within 2 seconds)
+    // No save yet (within 500 milliseconds)
     expect(localStorage.getItem("portfolio-draft:test-student")).toBeNull();
 
     act(() => {
-      jest.advanceTimersByTime(2000);
+      jest.advanceTimersByTime(500);
     });
 
     // Now it's saved
@@ -661,37 +552,33 @@ describe("useDraft - Multi-Tab Synchronization (Issue #1)", () => {
         "Updated in other tab"
       );
     });
+
+    act(() => {
+      jest.advanceTimersByTime(500);
+    });
+    expect(localStorage.getItem("portfolio-draft:test-student")).toBeNull();
   });
 
-  test("shows conflict when multiple tabs have made edits", async () => {
+  test("skips another tab's draft while this tab has a pending edit", async () => {
     const { result } = renderHook(() => useDraft());
 
     await waitFor(() => {
       expect(result.current.isLoaded).toBe(true);
     });
 
-    // Current tab edits
     act(() => {
-      result.current.updateProfile({ name: "Anna" });
-      jest.advanceTimersByTime(2000);
+      result.current.updateProfile({ name: "Local edit" });
     });
 
-    // Simulate other tab with newer edits (advance time further)
-    act(() => {
-      jest.advanceTimersByTime(1000); // Now it's definitely newer
-    });
-
-    const otherTabTime = new Date().toISOString();
     const otherTabDraft = {
       content: {
         ...mockPortfolioContent,
         profile: {
           ...mockPortfolioContent.profile,
-          name: "Anna",
-          headline: "Designer from other tab",
+          name: "Remote edit",
         },
       },
-      savedAt: otherTabTime,
+      savedAt: new Date(Date.now() + 1000).toISOString(),
       basedOn: result.current.draft.basedOn,
     };
 
@@ -706,8 +593,14 @@ describe("useDraft - Multi-Tab Synchronization (Issue #1)", () => {
       window.dispatchEvent(storageEvent);
     });
 
-    // The conflict should be detected
-    expect(result.current.conflictDetected).toBe(true);
+    expect(result.current.draft.content.profile.name).toBe("Local edit");
+
+    act(() => {
+      jest.advanceTimersByTime(500);
+    });
+
+    const saved = JSON.parse(localStorage.getItem("portfolio-draft:test-student")!);
+    expect(saved.content.profile.name).toBe("Local edit");
   });
 });
 
@@ -757,7 +650,7 @@ describe("useDraft", () => {
 
     // Advance timers to trigger debounced autosave
     act(() => {
-      jest.advanceTimersByTime(2000);
+      jest.advanceTimersByTime(500);
     });
 
     // Check that localStorage saved both changes
@@ -808,7 +701,7 @@ describe("useDraft", () => {
 
     // Advance timers to trigger debounced autosave
     act(() => {
-      jest.advanceTimersByTime(2000);
+      jest.advanceTimersByTime(500);
     });
 
     // Check that the updated project was saved
@@ -827,7 +720,7 @@ describe("useDraft", () => {
 
     // Advance timers again for the removal autosave
     act(() => {
-      jest.advanceTimersByTime(2000);
+      jest.advanceTimersByTime(500);
     });
 
     // Check that removal was also saved
@@ -898,7 +791,7 @@ describe("useDraft", () => {
 
     // Advance timers to trigger debounced autosave
     act(() => {
-      jest.advanceTimersByTime(2000);
+      jest.advanceTimersByTime(500);
     });
 
     // Verify that the changes were saved

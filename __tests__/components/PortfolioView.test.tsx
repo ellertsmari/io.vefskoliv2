@@ -296,6 +296,8 @@ describe("PortfolioView", () => {
 
     render(<PortfolioView portfolio={portfolio} />);
 
+    expect(screen.getByText("React")).toBeInTheDocument();
+    expect(screen.queryByText("#React")).not.toBeInTheDocument();
     expect(screen.getByText("+2")).toHaveAttribute(
       "aria-label",
       "2 more technologies: Figma, Next.js"
