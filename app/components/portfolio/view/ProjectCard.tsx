@@ -24,6 +24,7 @@ import {
   ProjectDragHandle,
   ProjectPlaceholder,
   ProjectSourceBadge,
+  ProjectTitleRow,
   ProjectMemberNames,
 } from "./Style";
 import type { DragEvent, PointerEvent } from "react";
@@ -222,10 +223,14 @@ export const ProjectCard = ({
       )}
       <GalleryItemContent>
         {dragHandle}
-        {isGroupShowcase && (
-          <ProjectSourceBadge>GROUP PROJECT</ProjectSourceBadge>
+        {isGroupShowcase ? (
+          <ProjectTitleRow>
+            <GalleryItemTitle>{title}</GalleryItemTitle>
+            <ProjectSourceBadge>Group project</ProjectSourceBadge>
+          </ProjectTitleRow>
+        ) : (
+          <GalleryItemTitle>{title}</GalleryItemTitle>
         )}
-        <GalleryItemTitle>{title}</GalleryItemTitle>
         {isGroupShowcase &&
           resolvedShowcaseProject &&
           resolvedShowcaseProject.memberNames.length > 0 && (
@@ -312,8 +317,9 @@ export const ProjectCard = ({
               href={resolvedShowcaseProject.showcaseUrl}
               target="_blank"
               rel="noopener noreferrer"
-              $primary={false}
+              $primary
               $multiple={false}
+              $halfWidth
             >
               Vefskólinn showcase
             </GalleryActionLink>

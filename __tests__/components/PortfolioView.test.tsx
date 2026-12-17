@@ -202,10 +202,9 @@ describe("PortfolioView", () => {
 
     render(<PortfolioView portfolio={portfolio} />);
 
-    expect(screen.getByText("GROUP PROJECT")).toBeInTheDocument();
-    expect(
-      screen.getByRole("heading", { name: "Community Garden" })
-    ).toBeInTheDocument();
+    const badge = screen.getByText("Group project");
+    const title = screen.getByRole("heading", { name: "Community Garden" });
+    expect(title.parentElement).toContainElement(badge);
     expect(screen.getByText("Alex")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Vefskólinn showcase" })
