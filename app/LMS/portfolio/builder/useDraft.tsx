@@ -373,6 +373,12 @@ export function useDraft() {
     }));
   };
 
+  const markThemeVisited = () => {
+    if (!isLoaded || draft.themeVisited) return;
+    setHasLocalChanges(true);
+    setDraft(previous => ({ ...previous, themeVisited: true }));
+  };
+
   // 8. Save the draft to localStorage only
   
   const saveDraft = useCallback(() => {
@@ -442,7 +448,7 @@ export function useDraft() {
         savedAt: "",
         basedOn: result.data.updatedAt,
       }));
-      setHasLocalChanges(false);
+      setHasLocalChanges(Boolean(draft.themeVisited));
 
       if (storageKey) {
         try {
@@ -492,6 +498,7 @@ export function useDraft() {
     reorderProject,
     updateContact,
     setTheme,
+    markThemeVisited,
     setAccentColor,
     saveDraft,
     isPublishing,
