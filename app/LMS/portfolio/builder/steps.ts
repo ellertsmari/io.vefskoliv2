@@ -15,7 +15,15 @@ export function getCompletedSteps(draft: LocalDraft): PortfolioStepId[] {
   const { profile, projects, contact } = draft.content;
   const completed: PortfolioStepId[] = [];
   if (profile.name.trim() && profile.headline.trim()) completed.push("profile");
-  if (projects.some(project => project.source === "guideReturn" ? Boolean(project.returnId.trim()) : Boolean(project.title.trim()))) completed.push("projects");
+  if (
+    projects.some((project) => {
+      if (project.source === "guideReturn") return Boolean(project.returnId.trim());
+      if (project.source === "groupShowcase") return Boolean(project.teamId.trim());
+      return Boolean(project.title.trim());
+    })
+  ) {
+    completed.push("projects");
+  }
   if (draft.themeVisited) completed.push("theme");
   if ([contact?.email, contact?.linkedinUrl, contact?.githubUrl, contact?.cvUrl].some(value => value?.trim())) completed.push("contact");
   return completed;
