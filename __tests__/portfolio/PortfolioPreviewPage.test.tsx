@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { mockLocalDraft } from "utils/portfolio/mockPortfolio";
 import PortfolioPreviewPage from "../../app/LMS/portfolio/preview/page";
 import { getPortfolioStudentId } from "serverActions/portfolio/getPortfolioStudentId";
+import { getMyPortfolio } from "serverActions/portfolio/getMyPortfolio";
 import { getMyGuideReturns } from "serverActions/portfolio/getMyGuideReturns";
 import { getMyShowcaseTeams } from "serverActions/portfolio/getMyShowcaseTeams";
 import type { StudentGuideReturn } from "serverActions/portfolio/guideReturns";
@@ -36,9 +37,9 @@ describe("Portfolio preview page", () => {
   beforeEach(() => {
     localStorage.clear();
     jest.clearAllMocks();
-    jest.mocked(getMyShowcaseTeams).mockResolvedValue({
+    jest.mocked(getMyPortfolio).mockResolvedValue({
       success: true,
-      data: [],
+      data: null,
     });
   });
 
@@ -60,6 +61,75 @@ describe("Portfolio preview page", () => {
     expect(await screen.findByText("Draft-only headline")).toBeInTheDocument();
     expect(screen.getByRole("note")).toHaveTextContent(
       "Preview — only you can see this. Not published yet."
+    );
+  });
+
+  test("identifies a published portfolio in the preview banner", async () => {
+    const updatedAt = "2026-12-01T00:00:00.000Z";
+    jest.mocked(getMyPortfolio).mockResolvedValue({
+      success: true,
+      data: {
+        content: {
+          ...mockLocalDraft.content,
+          availability: {
+            ...mockLocalDraft.content.availability,
+            availableFrom:
+              mockLocalDraft.content.availability.availableFrom.toISOString(),
+          },
+        },
+        slug: "anna-jonsdottir",
+        visibility: "public",
+        publishedAt: updatedAt,
+        updatedAt,
+      },
+    });
+
+    render(<PortfolioPreviewPage />);
+
+    expect(await screen.findByRole("note")).toHaveTextContent(
+      "Preview — only you can see this. This version is published."
+    );
+  });
+
+  test("identifies unpublished edits to a published portfolio", async () => {
+    const updatedAt = "2026-12-01T00:00:00.000Z";
+    jest.mocked(getMyPortfolio).mockResolvedValue({
+      success: true,
+      data: {
+        content: {
+          ...mockLocalDraft.content,
+          availability: {
+            ...mockLocalDraft.content.availability,
+            availableFrom:
+              mockLocalDraft.content.availability.availableFrom.toISOString(),
+          },
+        },
+        slug: "anna-jonsdottir",
+        visibility: "public",
+        publishedAt: updatedAt,
+        updatedAt,
+      },
+    });
+    localStorage.setItem(
+      "portfolio-draft:test-student",
+      JSON.stringify({
+        ...mockLocalDraft,
+        content: {
+          ...mockLocalDraft.content,
+          profile: {
+            ...mockLocalDraft.content.profile,
+            tagline: "An unpublished change",
+          },
+        },
+        savedAt: updatedAt,
+        basedOn: updatedAt,
+      })
+    );
+
+    render(<PortfolioPreviewPage />);
+
+    expect(await screen.findByRole("note")).toHaveTextContent(
+      "Preview — only you can see this. You have unpublished changes."
     );
   });
 

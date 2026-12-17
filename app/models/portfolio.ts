@@ -192,6 +192,30 @@ const contentSchema = new Schema(
       type: Schema.Types.String,
       required: false,
     },
+
+    nameStyle: {
+      type: Schema.Types.String,
+      enum: ["outline", "filled"],
+      required: false,
+    },
+
+    nameFont: {
+      type: Schema.Types.String,
+      enum: ["inter", "spaceGrotesk", "fraunces"],
+      required: false,
+    },
+
+    taglineFont: {
+      type: Schema.Types.String,
+      enum: ["dmSerif", "instrumentSerif", "fraunces"],
+      required: false,
+    },
+
+    taglineStyle: {
+      type: Schema.Types.String,
+      enum: ["regular", "italic"],
+      required: false,
+    },
   },
   { _id: false }
 );

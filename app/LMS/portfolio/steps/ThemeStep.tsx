@@ -7,9 +7,20 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import type { LocalDraft, PortfolioTheme } from "types/portfolioTypes";
+import type {
+  LocalDraft,
+  PortfolioNameFont,
+  PortfolioNameStyle,
+  PortfolioTaglineFont,
+  PortfolioTaglineStyle,
+  PortfolioTextStyle,
+  PortfolioTheme,
+} from "types/portfolioTypes";
 import {
   DEFAULT_ACCENT_COLOUR,
+  NAME_FONTS,
+  PORTFOLIO_FONTS,
+  TAGLINE_FONTS,
   PORTFOLIO_THEMES,
 } from "app/components/portfolio/view/themes";
 import styles from "./ThemeStep.module.css";
@@ -24,10 +35,24 @@ const themes: Array<{
   { key: "studio", label: "Studio", description: "Dark, high contrast" },
 ];
 
+const nameStyles: Array<{ key: PortfolioNameStyle; label: string }> = [
+  { key: "outline", label: "Outline" },
+  { key: "filled", label: "Filled" },
+];
+
+const taglineStyles: Array<{ key: PortfolioTaglineStyle; label: string }> = [
+  { key: "regular", label: "Regular" },
+  { key: "italic", label: "Italic" },
+];
+
+
 type ThemeStepProps = {
   draft: LocalDraft;
   setTheme: (theme: PortfolioTheme) => void;
   setAccentColor: (color: string) => void;
+  updateTextStyle: (
+    changes: Partial<PortfolioTextStyle>
+  ) => void;
 };
 
 const HEX_COLOR_PATTERN = /^#[\da-fA-F]{6}$/;
@@ -120,7 +145,14 @@ export default function ThemeStep({
   draft,
   setTheme,
   setAccentColor,
+  updateTextStyle,
 }: ThemeStepProps) {
+  // Empty means today's look: outlined last name in Inter
+  const nameStyle = draft.content.nameStyle ?? "outline";
+  const nameFont = draft.content.nameFont ?? "inter";
+  // Empty means today's look: upright DM Serif Display
+  const taglineFont = draft.content.taglineFont ?? "dmSerif";
+  const taglineStyle = draft.content.taglineStyle ?? "regular";
   const savedAccentColor = draft.content.accentColor;
   const accentColor =
     savedAccentColor && HEX_COLOR_PATTERN.test(savedAccentColor)
@@ -269,7 +301,7 @@ export default function ThemeStep({
       <fieldset className={styles.colorFieldset}>
         <legend className={styles.legend}>Accent color</legend>
         <p className={styles.colorDescription}>
-          Add a color to your title and CV button
+          Your second line and CV button
         </p>
         <div className={styles.pickerAnchor} ref={pickerRef}>
           <button
@@ -499,6 +531,71 @@ export default function ThemeStep({
             </div>
           )}
         </div>
+      </fieldset>
+
+      <fieldset className={styles.colorFieldset}>
+        <legend className={styles.legend}>Name</legend>
+        <div className={styles.segmented} role="group" aria-label="Last name style">
+          {nameStyles.map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              aria-pressed={nameStyle === option.key}
+              onClick={() => updateTextStyle({ nameStyle: option.key })}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        <label className={styles.selectField}>
+          <span className={styles.visuallyHidden}>Name font</span>
+          <select
+            value={nameFont}
+            onChange={(event) =>
+              updateTextStyle({ nameFont: event.target.value as PortfolioNameFont })
+            }
+          >
+            {NAME_FONTS.map((key) => (
+              <option key={key} value={key}>
+                {PORTFOLIO_FONTS[key].label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </fieldset>
+
+      <fieldset className={styles.colorFieldset}>
+        <legend className={styles.legend}>Second line</legend>
+        <p className={styles.colorDescription}>
+          Like &quot;Creative thinker.&quot; It uses your accent color.
+        </p>
+        <div className={styles.segmented} role="group" aria-label="Second line style">
+          {taglineStyles.map((option) => (
+            <button
+              key={option.key}
+              type="button"
+              aria-pressed={taglineStyle === option.key}
+              onClick={() => updateTextStyle({ taglineStyle: option.key })}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        <label className={styles.selectField}>
+          <span className={styles.visuallyHidden}>Second line font</span>
+          <select
+            value={taglineFont}
+            onChange={(event) =>
+              updateTextStyle({ taglineFont: event.target.value as PortfolioTaglineFont })
+            }
+          >
+            {TAGLINE_FONTS.map((key) => (
+              <option key={key} value={key}>
+                {PORTFOLIO_FONTS[key].label}
+              </option>
+            ))}
+          </select>
+        </label>
       </fieldset>
     </>
   );

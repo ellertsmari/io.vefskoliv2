@@ -87,6 +87,11 @@ const portfolioContentSchema = z.object({
   }),
   theme: z.enum(["editorial", "minimal", "studio"]),
   accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  // Name and second line styles from the Theme step (all optional)
+  nameStyle: z.enum(["outline", "filled"]).optional(),
+  nameFont: z.enum(["inter", "spaceGrotesk", "fraunces"]).optional(),
+  taglineFont: z.enum(["dmSerif", "instrumentSerif", "fraunces"]).optional(),
+  taglineStyle: z.enum(["regular", "italic"]).optional(),
 });
 
 const publishPortfolioSchema = z.object({

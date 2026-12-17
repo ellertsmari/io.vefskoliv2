@@ -60,6 +60,23 @@ jest.mock("serverActions/portfolio/publish", () => ({
 }));
 
 describe("Portfolio Builder shell", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    jest.clearAllMocks();
+    jest.useFakeTimers();
+    jest.mocked(publishPortfolio).mockReset();
+
+    // Provide a project ID generator in the Jest environment.
+    Object.defineProperty(window.crypto, "randomUUID", {
+      configurable: true,
+      value: jest.fn(() => "test-project-id"),
+    });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   test("saves a Figma link in the project draft and shows it in the preview", async () => {
     render(<PortfolioBuilderPage />);
     await screen.findByText("Not published yet");
@@ -72,10 +89,15 @@ describe("Portfolio Builder shell", () => {
     });
 
     expect(screen.getByRole("link", { name: "Figma" })).toHaveAttribute("href", figmaUrl);
-    await waitFor(() => {
-      const saved = JSON.parse(localStorage.getItem("portfolio-draft:test-student") || "{}");
-      expect(saved.content?.projects[0].figmaUrl).toBe(figmaUrl);
+
+    // Advance timers to allow debounced autosave to complete
+    act(() => {
+      jest.advanceTimersByTime(2000);
     });
+
+    // Check localStorage was updated
+    const saved = JSON.parse(localStorage.getItem("portfolio-draft:test-student") || "{}");
+    expect(saved.content?.projects[0].figmaUrl).toBe(figmaUrl);
   });
 
   test.each([
@@ -118,6 +140,48 @@ describe("Portfolio Builder shell", () => {
     expect(screen.getByLabelText("Role / headline")).toHaveValue("My live headline");
   });
 
+  test("styles the name and the second line from the Theme step", async () => {
+    localStorage.clear();
+    render(<PortfolioBuilderPage />);
+    await screen.findByText("Not published yet");
+    fireEvent.change(screen.getByLabelText("Name"), {
+      target: { value: "Anna Jónsdóttir" },
+    });
+    fireEvent.change(screen.getByLabelText("Second line"), {
+      target: { value: "Creative thinker." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Theme" }));
+
+    // Today's look is the default
+    const nameStyle = screen.getByRole("group", { name: "Last name style" });
+    const taglineStyle = screen.getByRole("group", { name: "Second line style" });
+    expect(within(nameStyle).getByRole("button", { name: "Outline" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(taglineStyle).getByRole("button", { name: "Regular" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByLabelText("Name font")).toHaveValue("inter");
+    expect(screen.getByLabelText("Second line font")).toHaveValue("dmSerif");
+
+    fireEvent.click(within(nameStyle).getByRole("button", { name: "Filled" }));
+    fireEvent.change(screen.getByLabelText("Name font"), {
+      target: { value: "spaceGrotesk" },
+    });
+    fireEvent.click(within(taglineStyle).getByRole("button", { name: "Italic" }));
+    fireEvent.change(screen.getByLabelText("Second line font"), {
+      target: { value: "instrumentSerif" },
+    });
+
+    expect(within(nameStyle).getByRole("button", { name: "Filled" })).toHaveAttribute("aria-pressed", "true");
+
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem("portfolio-draft:test-student") || "{}");
+      expect(saved.content).toMatchObject({
+        nameStyle: "filled",
+        nameFont: "spaceGrotesk",
+        taglineStyle: "italic",
+        taglineFont: "instrumentSerif",
+      });
+    });
+  });
+
   test("updates the accent color from HEX input or the color picker", async () => {
     localStorage.clear();
     render(<PortfolioBuilderPage />);
@@ -140,13 +204,14 @@ describe("Portfolio Builder shell", () => {
 
     await act(async () => {
       fireEvent.change(hexInput, { target: { value: "#12AB34" } });
+      jest.advanceTimersByTime(2000);
       await Promise.resolve();
     });
     expect(portfolioPreview?.style.getPropertyValue("--portfolio-accent")).toBe("#12ab34");
-    await waitFor(() => {
-      const saved = JSON.parse(localStorage.getItem("portfolio-draft:test-student") || "{}");
-      expect(saved.content?.accentColor).toBe("#12ab34");
-    });
+    
+    // Check localStorage was updated
+    const saved = JSON.parse(localStorage.getItem("portfolio-draft:test-student") || "{}");
+    expect(saved.content?.accentColor).toBe("#12ab34");
 
     fireEvent.change(hexInput, { target: { value: "#12AB3" } });
     expect(screen.getByRole("alert")).toHaveTextContent("Use a valid 6-digit HEX color.");
@@ -162,10 +227,15 @@ describe("Portfolio Builder shell", () => {
     const hueAdjustedColor = (hexInput as HTMLInputElement).value;
     expect(hueAdjustedColor).not.toBe("#6558eb");
     expect(portfolioPreview?.style.getPropertyValue("--portfolio-accent")).toBe(hueAdjustedColor);
-    await waitFor(() => {
-      const saved = JSON.parse(localStorage.getItem("portfolio-draft:test-student") || "{}");
-      expect(saved.content?.accentColor).toBe(hueAdjustedColor);
+    
+    // Advance timers for the hue adjustment autosave
+    act(() => {
+      jest.advanceTimersByTime(2000);
     });
+
+    // Check localStorage was updated with the hue-adjusted color
+    const savedAfterHue = JSON.parse(localStorage.getItem("portfolio-draft:test-student") || "{}");
+    expect(savedAfterHue.content?.accentColor).toBe(hueAdjustedColor);
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Close colour picker" }));
     expect(screen.queryByRole("dialog", { name: "Accent colour picker" })).toBeNull();
@@ -238,6 +308,9 @@ describe("Portfolio Builder shell", () => {
   });
 
   test("saves uploaded CV in the draft and restores it after reopening", async () => {
+    // Temporarily use real timers for this test since it relies on async upload promise
+    jest.useRealTimers();
+
     const url = "https://blob.example/student-cv.pdf";
     (upload as jest.Mock).mockResolvedValue({ url });
     const first = render(<PortfolioBuilderPage />);
@@ -246,31 +319,33 @@ describe("Portfolio Builder shell", () => {
     fireEvent.change(screen.getByLabelText("Upload CV"), {
       target: { files: [new File(["pdf"], "cv.pdf", { type: "application/pdf" })] },
     });
-    await waitFor(() => {
-      const saved = JSON.parse(localStorage.getItem("portfolio-draft:test-student") || "{}");
-      expect(saved.content?.contact.cvUrl).toBe(url);
-    });
+    
+    // With real timers, the debounce should still work naturally
+    await waitFor(
+      () => {
+        const saved = JSON.parse(localStorage.getItem("portfolio-draft:test-student") || "{}");
+        expect(saved.content?.contact.cvUrl).toBe(url);
+      },
+      { timeout: 5000 }
+    );
+    
     first.unmount();
     render(<PortfolioBuilderPage />);
     await screen.findByText("Not published yet");
     fireEvent.click(screen.getByRole("button", { name: /^Contact(, done)?$/ }));
     expect(await screen.findByRole("link", { name: "View uploaded CV" })).toHaveAttribute("href", url);
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
-    await waitFor(() => {
-      const saved = JSON.parse(localStorage.getItem("portfolio-draft:test-student") || "{}");
-      expect(saved.content?.contact.cvUrl).toBe("");
-    });
-  });
+    
+    await waitFor(
+      () => {
+        const saved = JSON.parse(localStorage.getItem("portfolio-draft:test-student") || "{}");
+        expect(saved.content?.contact.cvUrl).toBe("");
+      },
+      { timeout: 5000 }
+    );
 
-  beforeEach(() => {
-    window.localStorage.clear();
-    jest.mocked(publishPortfolio).mockReset();
-
-    // Provide a project ID generator in the Jest environment.
-    Object.defineProperty(window.crypto, "randomUUID", {
-      configurable: true,
-      value: jest.fn(() => "test-project-id"),
-    });
+    // Restore fake timers for other tests
+    jest.useFakeTimers();
   });
 
   test("each project keeps its own technology input when another project is removed", async () => {
