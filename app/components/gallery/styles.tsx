@@ -169,7 +169,7 @@ export const GalleryActionLink = styled.a<{
       ? "1 1 0"
       : $halfWidth
         ? "0 1 calc(50% - 4px)"
-        : "0 1 auto"};
+        : "0 1 calc(50% - 4px)"};
   min-width: 0;
   min-height: 44px;
   padding: 10px 20px;
