@@ -8,8 +8,10 @@ import type {
   PublicPortfolioContent,
   PublicPortfolio,
   ResolvedGuideReturn,
+  ResolvedGroupShowcaseProject,
 } from "types/portfolioTypes";
 import { getStudentGuideReturns } from "./guideReturns";
+import { getEligibleShowcaseTeams } from "./showcaseTeams";
 
 /**
  * The portfolio at /portfolio/<slug>, or null.
@@ -46,6 +48,11 @@ export async function getPublicPortfolio(slug: string): Promise<PublicPortfolio 
         ? [{ projectId: project.id, returnId: project.returnId }]
         : []
     );
+    const showcaseReferences = portfolio.content.projects.flatMap((project) =>
+      project.source === "groupShowcase"
+        ? [{ projectId: project.id, teamId: project.teamId }]
+        : []
+    );
     const referencedReturnIds = new Set(
       references.map((reference) => reference.returnId)
     );
@@ -70,18 +77,52 @@ export async function getPublicPortfolio(slug: string): Promise<PublicPortfolio 
       }
     }
 
+    const resolvedShowcaseProjects: Record<
+      string,
+      ResolvedGroupShowcaseProject
+    > = {};
+    if (showcaseReferences.length > 0) {
+      const teams = await getEligibleShowcaseTeams(
+        portfolio.studentId.toString(),
+        [...new Set(showcaseReferences.map((reference) => reference.teamId))]
+      );
+      const teamsById = new Map(teams.map((team) => [team.teamId, team]));
+      for (const reference of showcaseReferences) {
+        const team = teamsById.get(reference.teamId);
+        if (!team) continue;
+        resolvedShowcaseProjects[reference.projectId] = {
+          title: team.title,
+          description: team.description,
+          imageUrl: team.imageUrl,
+          liveUrl: team.liveUrl,
+          githubUrl: team.githubUrl,
+          figmaUrl: team.figmaUrl,
+          memberNames: team.memberNames,
+          showcaseUrl: team.showcaseUrl,
+        };
+      }
+    }
+
     const content: PublicPortfolioContent = {
       ...portfolio.content,
-      projects: portfolio.content.projects.map((project) =>
-        project.source === "guideReturn"
-          ? { id: project.id, source: "guideReturn" }
-          : project
-      ),
+      projects: portfolio.content.projects.map((project) => {
+        if (project.source === "guideReturn") {
+          return { id: project.id, source: "guideReturn" };
+        }
+        if (project.source === "groupShowcase") {
+          return { id: project.id, source: "groupShowcase" };
+        }
+        return project;
+      }),
     };
 
-    return Object.keys(resolvedReturns).length > 0
-      ? { content, resolvedReturns }
-      : { content };
+    return {
+      content,
+      ...(Object.keys(resolvedReturns).length > 0 ? { resolvedReturns } : {}),
+      ...(Object.keys(resolvedShowcaseProjects).length > 0
+        ? { resolvedShowcaseProjects }
+        : {}),
+    };
   } catch (error) {
     console.error("[getPublicPortfolio]", error);
     return null;

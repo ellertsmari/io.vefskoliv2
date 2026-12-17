@@ -12,6 +12,8 @@ import { auth } from "../../auth";
 import { Types } from "mongoose";
 import { Portfolio } from "models/portfolio";
 import { Return } from "models/return";
+import { GroupProject } from "models/groupProject";
+import { Team } from "models/team";
 import { publishPortfolio } from "serverActions/portfolio/publish";
 import { mockPortfolioContent } from "utils/portfolio/mockPortfolio";
 import { ErrorMessages } from "utils/errors";
@@ -154,7 +156,10 @@ describe("publishPortfolio", () => {
   it("rejects malformed project URLs even when they start with https", async () => {
     const student = await createDummyUser();
     const [firstProject] = mockPortfolioContent.projects;
-    if (firstProject.source === "guideReturn") {
+    if (
+      firstProject.source === "guideReturn" ||
+      firstProject.source === "groupShowcase"
+    ) {
       throw new Error("Expected a custom project");
     }
     (auth as jest.Mock).mockResolvedValue({
@@ -258,7 +263,10 @@ describe("publishPortfolio", () => {
     });
 
     const firstMockProject = mockPortfolioContent.projects[0];
-    if (firstMockProject.source === "guideReturn") {
+    if (
+      firstMockProject.source === "guideReturn" ||
+      firstMockProject.source === "groupShowcase"
+    ) {
       throw new Error("Expected a custom project");
     }
 
@@ -512,7 +520,10 @@ describe("publishPortfolio", () => {
     });
 
     const [firstProject] = mockPortfolioContent.projects;
-    if (firstProject.source === "guideReturn") {
+    if (
+      firstProject.source === "guideReturn" ||
+      firstProject.source === "groupShowcase"
+    ) {
       throw new Error("Expected a custom project");
     }
     const content = {
@@ -546,7 +557,10 @@ describe("publishPortfolio", () => {
     expect(result.success).toBe(true);
     if (result.success) {
       const [savedProject] = result.data.content.projects;
-      if (savedProject.source === "guideReturn") {
+      if (
+        savedProject.source === "guideReturn" ||
+        savedProject.source === "groupShowcase"
+      ) {
         throw new Error("Expected a custom project");
       }
       expect(savedProject.figmaUrl).toBe("https://www.figma.com/design/example");
@@ -583,7 +597,10 @@ describe("publishPortfolio", () => {
     async (figmaUrl) => {
       const student = await createDummyUser();
       const [firstProject] = mockPortfolioContent.projects;
-      if (firstProject.source === "guideReturn") {
+      if (
+        firstProject.source === "guideReturn" ||
+        firstProject.source === "groupShowcase"
+      ) {
         throw new Error("Expected a custom project");
       }
       (auth as jest.Mock).mockResolvedValue({
@@ -601,7 +618,10 @@ describe("publishPortfolio", () => {
       expect(result.success).toBe(true);
       const portfolio = await Portfolio.findOne({ studentId: student._id });
       const savedProject = portfolio?.content.projects[0];
-      if (savedProject?.source === "guideReturn") {
+      if (
+        savedProject?.source === "guideReturn" ||
+        savedProject?.source === "groupShowcase"
+      ) {
         throw new Error("Expected a custom project");
       }
       expect(savedProject?.figmaUrl).toBe(figmaUrl);
@@ -701,6 +721,97 @@ describe("publishPortfolio", () => {
       message: ErrorMessages.NOT_AUTHORIZED,
     });
 
+    await expect(Portfolio.countDocuments()).resolves.toBe(0);
+  });
+
+  it("allows a student to publish a group showcase project they belong to", async () => {
+    const student = await createDummyUser();
+    const groupProject = await GroupProject.create({
+      title: "Community project",
+      startDate: new Date("2026-01-01T00:00:00.000Z"),
+      endDate: new Date("2026-02-01T00:00:00.000Z"),
+      status: "active",
+      createdBy: student._id,
+    });
+    const team = await Team.create({
+      project: groupProject._id,
+      name: "Team Garden",
+      members: [student._id],
+      projectName: "Community Garden",
+    });
+    (auth as jest.Mock).mockResolvedValue({
+      user: { id: student._id.toString() },
+    });
+
+    const result = await publishPortfolio({
+      ...publishInput("anna-jonsdottir"),
+      content: {
+        ...mockPortfolioContent,
+        projects: [
+          {
+            id: "group-showcase-project",
+            source: "groupShowcase",
+            teamId: team._id.toString(),
+          },
+        ],
+      },
+    });
+
+    expect(result.success).toBe(true);
+    const saved = await Portfolio.findOne({ slug: "anna-jonsdottir" }).lean<{
+      content: { projects: unknown[] };
+    } | null>();
+    expect(saved?.content.projects).toEqual([
+      {
+        id: "group-showcase-project",
+        source: "groupShowcase",
+        teamId: team._id.toString(),
+      },
+    ]);
+  });
+
+  it("rejects a group showcase project belonging to another student", async () => {
+    const student = await createDummyUser();
+    const teammate = await createDummyUser();
+    const groupProject = await GroupProject.create({
+      title: "Community project",
+      startDate: new Date("2026-01-01T00:00:00.000Z"),
+      endDate: new Date("2026-02-01T00:00:00.000Z"),
+      status: "active",
+      createdBy: teammate._id,
+    });
+    const team = await Team.create({
+      project: groupProject._id,
+      name: "Team Garden",
+      members: [teammate._id],
+      projectName: "Community Garden",
+    });
+    (auth as jest.Mock).mockResolvedValue({
+      user: { id: student._id.toString() },
+    });
+
+    const result = await publishPortfolio({
+      ...publishInput("anna-jonsdottir"),
+      content: {
+        ...mockPortfolioContent,
+        projects: [
+          {
+            id: "foreign-group-project",
+            source: "groupShowcase",
+            teamId: team._id.toString(),
+          },
+        ],
+      },
+    });
+
+    expect(result).toMatchObject({
+      success: false,
+      errors: {
+        "content.projects[0].teamId": [
+          "Select a group project you belong to that is on the public showcase.",
+        ],
+      },
+    });
     await expect(Portfolio.countDocuments()).resolves.toBe(0);
   });
 });

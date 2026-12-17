@@ -46,6 +46,13 @@ jest.mock("serverActions/portfolio/getMyGuideReturns", () => ({
   }),
 }));
 
+jest.mock("serverActions/portfolio/getMyShowcaseTeams", () => ({
+  getMyShowcaseTeams: jest.fn().mockResolvedValue({
+    success: true,
+    data: [],
+  }),
+}));
+
 jest.mock("@vercel/blob/client", () => ({ upload: jest.fn() }));
 
 jest.mock("serverActions/portfolio/publish", () => ({

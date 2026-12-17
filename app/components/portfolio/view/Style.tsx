@@ -445,6 +445,39 @@ export const ProjectPlaceholder = styled(ProjectImage)`
   text-transform: uppercase;
 `;
 
+export const ProjectSourceBadge = styled.span`
+  display: inline-flex;
+  align-self: center;
+  flex: none;
+  white-space: nowrap;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--portfolio-badge);
+  color: var(--portfolio-badge-text);
+  font-family: var(--portfolio-sans), sans-serif;
+  font-size: var(--text-xs);
+  font-weight: 400;
+`;
+
+export const ProjectTitleRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  & > h3 {
+    flex: 1;
+    min-width: 0;
+  }
+`;
+
+export const ProjectMemberNames = styled.p`
+  margin: 0;
+  color: var(--portfolio-muted);
+  font-family: var(--portfolio-mono), monospace;
+  font-size: var(--text-xs);
+`;
+
 /* The full text of a long project description, shown over the cut one.
    It grows upwards over the image, so the card (overflow: hidden) never
    clips it. Hidden only visually: screen readers always read it. */

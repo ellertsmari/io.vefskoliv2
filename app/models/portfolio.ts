@@ -80,12 +80,17 @@ const projectSchema = new Schema(
 
     source: {
       type: Schema.Types.String,
-      enum: ["custom", "guideReturn"],
+      enum: ["custom", "guideReturn", "groupShowcase"],
       default: "custom",
       required: true,
     },
 
     returnId: {
+      type: Schema.Types.String,
+      required: false,
+    },
+
+    teamId: {
       type: Schema.Types.String,
       required: false,
     },

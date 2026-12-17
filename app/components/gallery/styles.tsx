@@ -159,11 +159,17 @@ export const GalleryActionArrow = styled.span`
 export const GalleryActionLink = styled.a<{
   $primary: boolean;
   $multiple: boolean;
+  $halfWidth?: boolean;
 }>`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: ${({ $multiple }) => ($multiple ? "1 1 0" : "0 1 auto")};
+  flex: ${({ $multiple, $halfWidth }) =>
+    $multiple
+      ? "1 1 0"
+      : $halfWidth
+        ? "0 1 calc(50% - 4px)"
+        : "0 1 auto"};
   min-width: 0;
   min-height: 44px;
   padding: 10px 20px;

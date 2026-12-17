@@ -84,7 +84,7 @@ export default function SidePanel({
       />
     );
     title = "Choose your best work";
-    description = "Select projects from your course submissions or add your own. Choose up to six.";
+    description = "Select course submissions or group projects, or add your own. Choose up to six.";
   } else if (activeStep === "theme") {
     stepContent = (
       <ThemeStep

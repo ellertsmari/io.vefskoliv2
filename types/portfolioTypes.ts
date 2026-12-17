@@ -38,9 +38,16 @@ export type GuideReturnPortfolioProject = {
   returnId: string;
 };
 
+export type GroupShowcasePortfolioProject = {
+  id: string;
+  source: "groupShowcase";
+  teamId: string;
+};
+
 export type PortfolioProject =
   | CustomPortfolioProject
-  | GuideReturnPortfolioProject;
+  | GuideReturnPortfolioProject
+  | GroupShowcasePortfolioProject;
 
 export type ResolvedGuideReturn = {
   title: string;
@@ -50,6 +57,21 @@ export type ResolvedGuideReturn = {
   liveVersion: string;
 };
 
+export type ResolvedGroupShowcaseProject = {
+  title: string;
+  description: string;
+  imageUrl: string | null;
+  liveUrl: string;
+  githubUrl: string;
+  figmaUrl: string;
+  memberNames: string[];
+  showcaseUrl: string;
+};
+
+export type GroupShowcaseProjectOption = ResolvedGroupShowcaseProject & {
+  teamId: string;
+};
+
 export type GuideReturnResolutionStatus = "loading" | "error";
 
 export type PublicGuideReturnProject = {
@@ -57,9 +79,15 @@ export type PublicGuideReturnProject = {
   source: "guideReturn";
 };
 
+export type PublicGroupShowcaseProject = {
+  id: string;
+  source: "groupShowcase";
+};
+
 export type PublicPortfolioProject =
   | CustomPortfolioProject
-  | PublicGuideReturnProject;
+  | PublicGuideReturnProject
+  | PublicGroupShowcaseProject;
 
 /**
  * PortfolioContent
@@ -157,4 +185,5 @@ export type Portfolio = {
 export type PublicPortfolio = {
   content: PublicPortfolioContent;
   resolvedReturns?: Record<string, ResolvedGuideReturn>;
+  resolvedShowcaseProjects?: Record<string, ResolvedGroupShowcaseProject>;
 };

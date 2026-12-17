@@ -4,7 +4,9 @@ import PortfolioPreviewPage from "../../app/LMS/portfolio/preview/page";
 import { getPortfolioStudentId } from "serverActions/portfolio/getPortfolioStudentId";
 import { getMyPortfolio } from "serverActions/portfolio/getMyPortfolio";
 import { getMyGuideReturns } from "serverActions/portfolio/getMyGuideReturns";
+import { getMyShowcaseTeams } from "serverActions/portfolio/getMyShowcaseTeams";
 import type { StudentGuideReturn } from "serverActions/portfolio/guideReturns";
+import type { GroupShowcaseProjectOption } from "types/portfolioTypes";
 
 jest.mock("serverActions/portfolio/getMyPortfolio", () => ({
   getMyPortfolio: jest.fn().mockResolvedValue({ success: true, data: null }),
@@ -20,6 +22,10 @@ jest.mock("serverActions/portfolio/getPortfolioAvatar", () => ({
 
 jest.mock("serverActions/portfolio/getMyGuideReturns", () => ({
   getMyGuideReturns: jest.fn(),
+}));
+
+jest.mock("serverActions/portfolio/getMyShowcaseTeams", () => ({
+  getMyShowcaseTeams: jest.fn(),
 }));
 
 // useDraft imports publish, which loads the real sign-in code.
@@ -178,5 +184,48 @@ describe("Portfolio preview page", () => {
       })
     ).toBeInTheDocument();
     expect(getMyGuideReturns).toHaveBeenCalledWith([submission.id]);
+  });
+
+  test("resolves imported group projects in the standalone draft preview", async () => {
+    const showcaseProject: GroupShowcaseProjectOption = {
+      teamId: "team-123",
+      title: "Community Garden",
+      description: "A place for neighbours to grow food.",
+      imageUrl: null,
+      liveUrl: "https://garden.example.com",
+      githubUrl: "",
+      figmaUrl: "",
+      memberNames: ["Alex"],
+      showcaseUrl: "/showcase/team-123",
+    };
+    localStorage.setItem(
+      "portfolio-draft:test-student",
+      JSON.stringify({
+        ...mockLocalDraft,
+        content: {
+          ...mockLocalDraft.content,
+          projects: [
+            {
+              id: "group-preview-project",
+              source: "groupShowcase",
+              teamId: showcaseProject.teamId,
+            },
+          ],
+        },
+      })
+    );
+    jest.mocked(getMyShowcaseTeams).mockResolvedValue({
+      success: true,
+      data: [showcaseProject],
+    });
+
+    render(<PortfolioPreviewPage />);
+
+    expect(
+      await screen.findByRole("heading", { name: showcaseProject.title })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Group project")).toBeInTheDocument();
+    expect(screen.getByText("Alex")).toBeInTheDocument();
+    expect(getMyShowcaseTeams).toHaveBeenCalledWith([showcaseProject.teamId]);
   });
 });
