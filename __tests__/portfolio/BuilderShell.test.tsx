@@ -73,7 +73,7 @@ describe("Portfolio Builder shell", () => {
   test("saves a Figma link in the project draft and shows it in the preview", async () => {
     render(<PortfolioBuilderPage />);
     await screen.findByText("Not published yet");
-    fireEvent.click(screen.getByRole("button", { name: "Projects" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Projects(, done)?$/ }));
     fireEvent.click(screen.getByRole("button", { name: /Add your own project/i }));
 
     const figmaUrl = "https://www.figma.com/design/example";
@@ -100,7 +100,7 @@ describe("Portfolio Builder shell", () => {
   ])("validates the %s before showing its link", async (label, linkName) => {
     render(<PortfolioBuilderPage />);
     await screen.findByText("Not published yet");
-    fireEvent.click(screen.getByRole("button", { name: "Projects" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Projects(, done)?$/ }));
     fireEvent.click(screen.getByRole("button", { name: /Add your own project/i }));
 
     const input = screen.getByRole("textbox", { name: label });
@@ -127,9 +127,9 @@ describe("Portfolio Builder shell", () => {
     await screen.findByText("Not published yet");
     fireEvent.change(screen.getByLabelText("Role / headline"), { target: { value: "My live headline" } });
     expect(screen.getByText("My live headline")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Projects" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Projects(, done)?$/ }));
     await screen.findByText("Guide project");
-    fireEvent.click(screen.getByRole("button", { name: "Profile" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Profile(, done)?$/ }));
     expect(screen.getByLabelText("Role / headline")).toHaveValue("My live headline");
   });
 
@@ -140,7 +140,7 @@ describe("Portfolio Builder shell", () => {
     fireEvent.change(screen.getByLabelText("Role / headline"), {
       target: { value: "Designer" },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Theme" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Theme(, done)?$/ }));
     const trigger = screen.getByRole("button", { name: /accent colour picker/i });
     fireEvent.click(trigger);
 
@@ -197,7 +197,7 @@ describe("Portfolio Builder shell", () => {
     localStorage.clear();
     render(<PortfolioBuilderPage />);
     await screen.findByText("Not published yet");
-    fireEvent.click(screen.getByRole("button", { name: "Theme" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Theme(, done)?$/ }));
     const trigger = screen.getByRole("button", { name: /accent colour picker/i });
 
     fireEvent.click(trigger);
@@ -219,7 +219,7 @@ describe("Portfolio Builder shell", () => {
     localStorage.clear();
     render(<PortfolioBuilderPage />);
     await screen.findByText("Not published yet");
-    fireEvent.click(screen.getByRole("button", { name: "Theme" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Theme(, done)?$/ }));
     fireEvent.click(screen.getByRole("radio", { name: /editorial/i }));
     const trigger = screen.getByRole("button", { name: /accent colour picker/i });
     fireEvent.click(trigger);
@@ -266,7 +266,7 @@ describe("Portfolio Builder shell", () => {
     (upload as jest.Mock).mockResolvedValue({ url });
     const first = render(<PortfolioBuilderPage />);
     await screen.findByText("Not published yet");
-    fireEvent.click(screen.getByRole("button", { name: "Contact" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Contact(, done)?$/ }));
     fireEvent.change(screen.getByLabelText("Upload CV"), {
       target: { files: [new File(["pdf"], "cv.pdf", { type: "application/pdf" })] },
     });
@@ -283,7 +283,7 @@ describe("Portfolio Builder shell", () => {
     first.unmount();
     render(<PortfolioBuilderPage />);
     await screen.findByText("Not published yet");
-    fireEvent.click(screen.getByRole("button", { name: "Contact" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Contact(, done)?$/ }));
     expect(await screen.findByRole("link", { name: "View uploaded CV" })).toHaveAttribute("href", url);
     fireEvent.click(screen.getByRole("button", { name: "Remove" }));
     
@@ -421,14 +421,14 @@ describe("Portfolio Builder shell", () => {
     render(<PortfolioBuilderPage />);
     await screen.findByText("Not published yet");
 
-    fireEvent.click(screen.getByRole("button", { name: "Projects" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Projects(, done)?$/ }));
     expect(screen.getByRole("heading", { name: "Choose your best work" })).toBeInTheDocument();
     await screen.findByText("Guide project");
     expect(
       screen.getByRole("button", { name: /Add your own project/i })
     ).toBeInTheDocument();
     expect(screen.getByText("Step 2 of 4")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Theme" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Theme(, done)?$/ }));
     expect(screen.getByRole("heading", { name: "Pick a look" })).toBeInTheDocument();
     expect(screen.getByRole("radiogroup", { name: "Portfolio theme" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: /minimal/i })).toBeChecked();
@@ -447,7 +447,7 @@ describe("Portfolio Builder shell", () => {
     expect(screen.getByRole("radio", { name: /editorial/i })).toBeChecked();
     expect(screen.getByText("Step 3 of 4")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Contact" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Contact(, done)?$/ }));
     expect(screen.getByRole("heading", { name: "Help them reach you" })).toBeInTheDocument();
     expect(screen.getByLabelText(/Email \(optional\)/)).toBeInTheDocument();
     expect(screen.getByText("Step 4 of 4")).toBeInTheDocument();
@@ -476,7 +476,7 @@ describe("Portfolio Builder shell", () => {
     Element.prototype.scrollIntoView = jest.fn();
     render(<PortfolioBuilderPage />);
     await screen.findByText("Not published yet");
-    fireEvent.click(screen.getByRole("button", { name: "Contact" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Contact(, done)?$/ }));
 
     const panel = screen.getByRole("region", { name: "Portfolio step settings" });
     fireEvent.click(within(panel).getByRole("button", { name: "Publish portfolio" }));
@@ -501,7 +501,7 @@ describe("Portfolio Builder shell", () => {
     expect(screen.getByText("My saved project")).toBeInTheDocument();
     expect(screen.queryByText("Sample data until your draft is connected")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Projects" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Projects(, done)?$/ }));
     await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
     fireEvent.click(screen.getByRole("button", { name: /Add your own project/i }));
 
@@ -581,7 +581,7 @@ describe("Portfolio Builder shell", () => {
     ).toBeInTheDocument();
     expect(screen.queryByText("+")).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Projects" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Projects(, done)?$/ }));
     expect(screen.getByRole("heading", { name: "Choose your best work" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Start with your profile" }));
     expect(await screen.findByRole("heading", { name: "Tell your story" })).toBeInTheDocument();
