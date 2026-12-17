@@ -209,6 +209,47 @@ describe("publishPortfolio", () => {
     await expect(Portfolio.countDocuments()).resolves.toBe(0);
   });
 
+  it("saves the name and second line styles from the Theme step", async () => {
+    const student = await createDummyUser();
+
+    (auth as jest.Mock).mockResolvedValue({
+      user: { id: student._id.toString() },
+    });
+
+    const textStyle = {
+      nameStyle: "filled",
+      nameFont: "spaceGrotesk",
+      taglineFont: "instrumentSerif",
+      taglineStyle: "italic",
+    } as const;
+
+    const result = await publishPortfolio({
+      ...publishInput("anna-jonsdottir"),
+      content: { ...mockPortfolioContent, ...textStyle },
+    });
+
+    expect(result).toMatchObject({ success: true, data: { content: textStyle } });
+  });
+
+  it("rejects a font that is not in the list", async () => {
+    const student = await createDummyUser();
+
+    (auth as jest.Mock).mockResolvedValue({
+      user: { id: student._id.toString() },
+    });
+
+    const result = await publishPortfolio({
+      ...publishInput("anna-jonsdottir"),
+      content: {
+        ...mockPortfolioContent,
+        nameFont: "comic" as unknown as "inter",
+      },
+    });
+
+    expect(result).toMatchObject({ success: false });
+    await expect(Portfolio.countDocuments()).resolves.toBe(0);
+  });
+
   it("publishes when the optional text fields are empty", async () => {
     const student = await createDummyUser();
 

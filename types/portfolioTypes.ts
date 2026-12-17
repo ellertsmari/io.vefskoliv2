@@ -8,6 +8,17 @@ export type PortfolioTheme =
   | "minimal"
   | "studio";
 
+/* How the last name looks in the hero: outlined (today's look) or filled */
+export type PortfolioNameStyle = "outline" | "filled";
+
+/* The second line: upright or italic */
+export type PortfolioTaglineStyle = "regular" | "italic";
+
+/* Fonts a student can pick. Two short lists: the second line only gets fonts
+   with a real italic. They are loaded in app/components/portfolio/view/fonts.ts */
+export type PortfolioNameFont = "inter" | "spaceGrotesk" | "fraunces";
+export type PortfolioTaglineFont = "dmSerif" | "instrumentSerif" | "fraunces";
+
 export type CustomPortfolioProject = {
   id: string;
   source?: "custom";
@@ -86,7 +97,21 @@ export type PortfolioContent = {
 
   /* The CV button and the tagline. Empty means the default orange. */
   accentColor?: string;
+
+  /* Name and second line styles from the Theme step.
+     All optional: empty keeps today's look, so old portfolios don't change.
+     The second line uses the accent colour. */
+  nameStyle?: PortfolioNameStyle; // empty = "outline"
+  nameFont?: PortfolioNameFont; // empty = "inter"
+  taglineFont?: PortfolioTaglineFont; // empty = "dmSerif"
+  taglineStyle?: PortfolioTaglineStyle; // empty = "regular"
 };
+
+/* The fields the Theme step changes with updateTextStyle */
+export type PortfolioTextStyle = Pick<
+  PortfolioContent,
+  "nameStyle" | "nameFont" | "taglineFont" | "taglineStyle"
+>;
 
 export type PublicPortfolioContent = Omit<PortfolioContent, "projects"> & {
   projects: PublicPortfolioProject[];

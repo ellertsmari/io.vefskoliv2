@@ -1,7 +1,11 @@
 
 "use client";
 
-import type { LocalDraft, PortfolioContent } from "types/portfolioTypes";
+import type {
+  LocalDraft,
+  PortfolioContent,
+  PortfolioTextStyle,
+} from "types/portfolioTypes";
 import { getMyPortfolio } from "serverActions/portfolio/getMyPortfolio";
 import { useCallback, useEffect, useState, useRef } from "react";
 import { getPortfolioAvatar } from "serverActions/portfolio/getPortfolioAvatar";
@@ -422,6 +426,21 @@ export function useDraft() {
     setDraft(previous => ({ ...previous, themeVisited: true }));
   };
 
+  const updateTextStyle = (
+    changes: Partial<PortfolioTextStyle>
+  ) => {
+    setHasLocalChanges(true);
+
+    setDraft((previous) => ({
+      ...previous,
+      savedAt: new Date().toISOString(),
+      content: {
+        ...previous.content,
+        ...changes,
+      },
+    }));
+  };
+
   // 8. Save the draft to localStorage only
   const saveDraft = useCallback(() => {
     if (!isLoaded || !storageKey) return;
@@ -630,6 +649,7 @@ export function useDraft() {
     setTheme,
     markThemeVisited,
     setAccentColor,
+    updateTextStyle,
     saveDraft,
     isPublishing,
     publishDraft,
