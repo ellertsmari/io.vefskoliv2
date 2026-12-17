@@ -836,5 +836,35 @@ describe("useDraft", () => {
     expect(getMyPortfolio).toHaveBeenCalled();
     expect(result.current.error).toBeNull();
   });
+  it("compares edits with the published content", async () => {
+    jest.mocked(getPortfolioStudentId).mockResolvedValue("status-student");
+    jest.mocked(getMyPortfolio).mockResolvedValue({
+      success: true,
+      data: {
+        content: {
+          ...mockPortfolioContent,
+          availability: {
+            ...mockPortfolioContent.availability,
+            availableFrom:
+              mockPortfolioContent.availability.availableFrom.toISOString(),
+          },
+        },
+        slug: "anna-jonsdottir",
+        visibility: "public",
+        publishedAt: "2026-12-01T00:00:00.000Z",
+        updatedAt: "2026-12-01T00:00:00.000Z",
+      },
+    });
 
+    const { result } = renderHook(() => useDraft());
+    await waitFor(() => expect(result.current.isLoaded).toBe(true));
+
+    expect(result.current.hasUnpublishedChanges).toBe(false);
+    act(() => result.current.updateProfile({ name: "Changed name" }));
+    expect(result.current.hasUnpublishedChanges).toBe(true);
+    act(() =>
+      result.current.updateProfile({ name: mockPortfolioContent.profile.name })
+    );
+    expect(result.current.hasUnpublishedChanges).toBe(false);
+  });
 });
