@@ -1,5 +1,9 @@
 import type { CSSProperties } from "react";
-import type { PortfolioTheme } from "types/portfolioTypes";
+import type {
+  PortfolioNameFont,
+  PortfolioTaglineFont,
+  PortfolioTheme,
+} from "types/portfolioTypes";
 
 type ThemeColours = {
   background: string;
@@ -138,3 +142,35 @@ export const themeVariables = (
     "--portfolio-divider": colours.divider,
   } as CSSProperties;
 };
+
+/* The fonts a student can pick in the Theme step. The variables come from
+   fonts.ts. italicFamily is a separate font file for the italic second line;
+   the other fonts have their italic in the same family. */
+export const PORTFOLIO_FONTS: Record<
+  PortfolioNameFont | PortfolioTaglineFont,
+  { label: string; family: string; italicFamily?: string }
+> = {
+  inter: { label: "Inter", family: "var(--portfolio-sans), sans-serif" },
+  spaceGrotesk: {
+    label: "Space Grotesk",
+    family: "var(--portfolio-space-grotesk), sans-serif",
+  },
+  dmSerif: {
+    label: "DM Serif Display",
+    family: "var(--portfolio-serif), serif",
+    italicFamily: "var(--portfolio-serif-italic), serif",
+  },
+  instrumentSerif: {
+    label: "Instrument Serif",
+    family: "var(--portfolio-instrument-serif), serif",
+  },
+  fraunces: { label: "Fraunces", family: "var(--portfolio-fraunces), serif" },
+};
+
+/* The two lists in the Theme step. The first one is the default. */
+export const NAME_FONTS: PortfolioNameFont[] = ["inter", "spaceGrotesk", "fraunces"];
+export const TAGLINE_FONTS: PortfolioTaglineFont[] = [
+  "dmSerif",
+  "instrumentSerif",
+  "fraunces",
+];

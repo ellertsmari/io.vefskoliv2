@@ -331,6 +331,23 @@ describe("PortfolioView", () => {
     expect(screen.queryByRole("heading", { name: /Projects I'm proud of/ })).not.toBeInTheDocument();
   });
 
+  it("still shows the name and second line when a style value is unknown (old draft)", () => {
+    const portfolio: PublicPortfolio = {
+      content: {
+        ...mockPublicPortfolio.content,
+        nameFont: "robotoMono" as unknown as "inter",
+        taglineFont: "comic" as unknown as "dmSerif",
+      },
+    };
+
+    render(<PortfolioView portfolio={portfolio} />);
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      mockPublicPortfolio.content.profile.name
+    );
+    expect(screen.getByText(mockPublicPortfolio.content.profile.tagline)).toBeInTheDocument();
+  });
+
   it("colours the page with the student's theme and accent colour", () => {
     const portfolio: PublicPortfolio = {
       content: { ...mockPublicPortfolio.content, theme: "studio", accentColor: "#3b82f6" },

@@ -47,6 +47,7 @@ export default function PortfolioBuilderPage() {
     error,
     setTheme,
     setAccentColor,
+    updateTextStyle,
     addProject,
     updateProject,
     removeProject,
@@ -88,6 +89,7 @@ export default function PortfolioBuilderPage() {
             draft={draft}
             setTheme={setTheme}
             setAccentColor={setAccentColor}
+            updateTextStyle={updateTextStyle}
             profile={draft.content.profile}
             availability={draft.content.availability}
             updateProfile={updateProfile}

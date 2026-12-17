@@ -12,7 +12,7 @@ import { Works } from "./Works";
 import { Footer } from "./Footer";
 import { About } from "./About";
 import { themeVariables } from "./themes";
-import { portfolioMono, portfolioSans, portfolioSerif } from "./fonts";
+import { portfolioFontVariables } from "./fonts";
 
 type Props = {
   portfolio: PublicPortfolio;
@@ -35,7 +35,7 @@ export const PortfolioView = ({
 
   return (
     <Page
-      className={`${portfolioMono.variable} ${portfolioSans.variable} ${portfolioSerif.variable}`}
+      className={portfolioFontVariables}
       style={themeVariables(portfolio.content.theme, portfolio.content.accentColor)}
     >
       <Header
@@ -50,6 +50,7 @@ export const PortfolioView = ({
             profile={portfolio.content.profile}
             availability={portfolio.content.availability}
             showPhoto={activeTab === "about"}
+            textStyle={portfolio.content}
           />
           {activeTab === "work" ? (
             <Works

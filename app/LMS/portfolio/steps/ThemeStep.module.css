@@ -534,3 +534,57 @@
   clip-path: inset(50%);
   border: 0;
 }
+
+/* Outline / Filled / Serif: a row of buttons like in the design */
+.segmented {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--primary-black-5);
+}
+
+.segmented button {
+  flex: 1;
+  min-height: 36px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--primary-black-60);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.segmented button[aria-pressed="true"] {
+  border-color: var(--primary-black-10);
+  background: var(--primary-white);
+  color: var(--primary-black-100);
+  font-weight: 600;
+}
+
+.segmented button:focus-visible,
+.selectField select:focus-visible {
+  outline: 3px solid var(--theme-module3-30);
+  outline-offset: 2px;
+}
+
+/* Font dropdown, same border as the colour button */
+.selectField {
+  display: block;
+  margin-top: 10px;
+}
+
+.selectField select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--primary-black-30);
+  border-radius: 11px;
+  background: var(--primary-white);
+  color: var(--primary-black-100);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}

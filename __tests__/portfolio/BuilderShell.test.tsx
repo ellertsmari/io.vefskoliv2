@@ -111,6 +111,48 @@ describe("Portfolio Builder shell", () => {
     expect(screen.getByLabelText("Role / headline")).toHaveValue("My live headline");
   });
 
+  test("styles the name and the second line from the Theme step", async () => {
+    localStorage.clear();
+    render(<PortfolioBuilderPage />);
+    await screen.findByText("Not published yet");
+    fireEvent.change(screen.getByLabelText("Name"), {
+      target: { value: "Anna Jónsdóttir" },
+    });
+    fireEvent.change(screen.getByLabelText("Second line"), {
+      target: { value: "Creative thinker." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Theme" }));
+
+    // Today's look is the default
+    const nameStyle = screen.getByRole("group", { name: "Last name style" });
+    const taglineStyle = screen.getByRole("group", { name: "Second line style" });
+    expect(within(nameStyle).getByRole("button", { name: "Outline" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(taglineStyle).getByRole("button", { name: "Regular" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByLabelText("Name font")).toHaveValue("inter");
+    expect(screen.getByLabelText("Second line font")).toHaveValue("dmSerif");
+
+    fireEvent.click(within(nameStyle).getByRole("button", { name: "Filled" }));
+    fireEvent.change(screen.getByLabelText("Name font"), {
+      target: { value: "spaceGrotesk" },
+    });
+    fireEvent.click(within(taglineStyle).getByRole("button", { name: "Italic" }));
+    fireEvent.change(screen.getByLabelText("Second line font"), {
+      target: { value: "instrumentSerif" },
+    });
+
+    expect(within(nameStyle).getByRole("button", { name: "Filled" })).toHaveAttribute("aria-pressed", "true");
+
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem("portfolio-draft:test-student") || "{}");
+      expect(saved.content).toMatchObject({
+        nameStyle: "filled",
+        nameFont: "spaceGrotesk",
+        taglineStyle: "italic",
+        taglineFont: "instrumentSerif",
+      });
+    });
+  });
+
   test("updates the accent color from HEX input or the color picker", async () => {
     localStorage.clear();
     render(<PortfolioBuilderPage />);
