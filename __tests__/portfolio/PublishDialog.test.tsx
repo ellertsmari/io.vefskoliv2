@@ -114,10 +114,10 @@ describe("PublishDialog", () => {
  test("announces success on every publish", async () => {
    const onPublish = jest.fn().mockResolvedValue({ success: true, data: { slug: "anna" } });
    render(<PublishDialog open slug="anna" onSlugChange={jest.fn()} publishedSlug="anna" visibility="public" onVisibilityChange={jest.fn()} siteOrigin="https://example.com" onClose={jest.fn()} onPublish={onPublish} />);
-   expect(screen.queryByText("Your changes are live")).not.toBeInTheDocument();
+   expect(screen.queryByText(/Your portfolio is live!/i)).not.toBeInTheDocument();
    fireEvent.click(screen.getByRole("button", { name: "Publish portfolio" }));
-   expect(await screen.findByRole("status")).toHaveTextContent("Your changes are live");
+   expect(await screen.findByRole("status")).toHaveTextContent("Your portfolio is live!");
    fireEvent.click(screen.getByRole("button", { name: "Publish portfolio" }));
-   expect(await screen.findByRole("status")).toHaveTextContent("Your changes are live");
+   expect(await screen.findByRole("status")).toHaveTextContent("Your portfolio is live!");
    expect(onPublish).toHaveBeenCalledTimes(2);
  });
