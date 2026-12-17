@@ -126,6 +126,7 @@ export type PublicPortfolioContent = Omit<PortfolioContent, "projects"> & {
 export type LocalDraft = {
   content: PortfolioContent;
   savedAt: string;
+  themeVisited?: boolean;
   basedOn: string | null;
 };
 

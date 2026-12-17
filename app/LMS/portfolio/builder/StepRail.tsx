@@ -10,6 +10,7 @@ import { PORTFOLIO_STEPS, type PortfolioStepId } from "./steps";
 
 type StepRailProps = {
   activeStep: PortfolioStepId;
+  completedSteps?: PortfolioStepId[];
   onStepChange: (step: PortfolioStepId) => void;
 };
 
@@ -21,7 +22,7 @@ const stepIcons = {
   contact: contactIcon,
 };
 
-export default function StepRail({ activeStep, onStepChange }: StepRailProps) {
+export default function StepRail({ activeStep, onStepChange, completedSteps = [] }: StepRailProps) {
   return (
     <nav className={styles.rail} aria-label="Portfolio builder steps">
       {PORTFOLIO_STEPS.map((step) => (
@@ -32,10 +33,12 @@ export default function StepRail({ activeStep, onStepChange }: StepRailProps) {
             ? `${styles.stepButton} ${styles.active}`
             : styles.stepButton}
           aria-current={activeStep === step.id ? "step" : undefined}
+          aria-label={activeStep !== step.id && completedSteps.includes(step.id) ? `${step.label}, done` : step.label}
           onClick={() => onStepChange(step.id)}
         >
           <span className={styles.iconBox}>
             <Image src={stepIcons[step.id]} width={18} height={18} alt="" />
+            {activeStep !== step.id && completedSteps.includes(step.id) && <span className={styles.done} aria-hidden="true">&#10003;</span>}
           </span>
           <span className={styles.stepLabel}>{step.label}</span>
         </button>
