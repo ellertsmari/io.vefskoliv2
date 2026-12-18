@@ -207,7 +207,7 @@ describe("PortfolioView", () => {
     expect(title.parentElement).toContainElement(badge);
     expect(screen.getByText("Alex")).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Vefskólinn showcase" })
+      screen.getByRole("link", { name: "Showcase" })
     ).toHaveAttribute("href", "/showcase/team-123");
   });
 
