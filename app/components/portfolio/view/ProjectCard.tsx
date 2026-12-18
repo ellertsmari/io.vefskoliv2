@@ -277,6 +277,7 @@ export const ProjectCard = ({
                 rel="noopener noreferrer"
                 $primary
                 $multiple={hasMultipleLinks}
+                $halfWidth={!hasMultipleLinks}
               >
                 <FiArrowUpRight aria-hidden="true" size={18} />
                 {isGuideReturn ? "Live version" : "Live page"}
@@ -289,6 +290,7 @@ export const ProjectCard = ({
                 rel="noopener noreferrer"
                 $primary={false}
                 $multiple={hasMultipleLinks}
+                $halfWidth={!hasMultipleLinks}
               >
                 {isGuideReturn ? (
                   <FiArrowUpRight aria-hidden="true" size={18} />
@@ -305,6 +307,7 @@ export const ProjectCard = ({
                 rel="noopener noreferrer"
                 $primary={false}
                 $multiple={hasMultipleLinks}
+                $halfWidth={!hasMultipleLinks}
               >
                 Figma
               </GalleryActionLink>
