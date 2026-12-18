@@ -120,7 +120,7 @@ describe("Portfolio preview submitted projects", () => {
     expect(screen.getByText("Group project")).toBeInTheDocument();
     expect(screen.getByText("Alex")).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Vefskólinn showcase" })
+      screen.getByRole("link", { name: "Showcase" })
     ).toHaveAttribute("href", showcaseProject.showcaseUrl);
   });
 
