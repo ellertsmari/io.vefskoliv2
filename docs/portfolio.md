@@ -28,6 +28,7 @@ Other things to know:
 - **Old draft:** if a newer version was published from another device, the builder loads the published version and shows a notice instead of the old draft.
 - **Preview** (`/LMS/portfolio/preview`): the draft as a full page, visible only to the student. A banner says whether this version is published or has unpublished changes.
 - **Status** in the top bar: *Not published yet*, *Unpublished changes* or *Published*.
+- **Delete:** in the publish dialog the student can delete their published portfolio (with a confirmation). The public page then gives 404 and is removed from the sitemap. The local draft stays, so they can publish again later. Uploaded files (photo, project images, CV) stay in Blob storage.
 
 ## Where the code is
 
@@ -42,7 +43,7 @@ Other things to know:
 | Public page | `app/portfolio/[slug]/page.tsx` |
 | Portfolio view (used by the public page **and** the builder preview) | `app/components/portfolio/view/` |
 | Themes, accent colour, fonts | `app/components/portfolio/view/themes.ts`, `fonts.ts` |
-| Server actions (publish, load, public page, sitemap) | `app/serverActions/portfolio/` |
+| Server actions (publish, load, delete, public page, sitemap) | `app/serverActions/portfolio/` |
 | Database model | `app/models/portfolio.ts` |
 | Types | `types/portfolioTypes.ts` |
 | Tests | `__tests__/portfolio/`, `__tests__/components/PortfolioView.test.tsx`, `__tests__/serverActions/publishPortfolio.test.ts` |
