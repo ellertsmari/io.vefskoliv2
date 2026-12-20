@@ -253,7 +253,7 @@ export const PreferencesForm = ({
       title: "How ambitious are you for this project?",
       content: single(AMBITION_OPTIONS, AMBITION_ICONS, ambition, setAmbition),
       complete: !!ambition,
-      missingHint: "Pick one to continue",
+      missingHint: "Not answered yet",
     },
     {
       id: "focus",
@@ -279,7 +279,7 @@ export const PreferencesForm = ({
       title: "When do you want to work?",
       content: single(SCHEDULE_OPTIONS, SCHEDULE_ICONS, schedule, setSchedule),
       complete: !!schedule,
-      missingHint: "Pick one to continue",
+      missingHint: "Not answered yet",
     },
     {
       id: "location",
@@ -287,7 +287,7 @@ export const PreferencesForm = ({
       title: "Where do you want to work?",
       content: single(LOCATION_OPTIONS, LOCATION_ICONS, location, setLocation),
       complete: !!location,
-      missingHint: "Pick one to continue",
+      missingHint: "Not answered yet",
     },
     {
       id: "about",

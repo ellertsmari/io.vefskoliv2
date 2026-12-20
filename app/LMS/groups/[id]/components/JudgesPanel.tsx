@@ -171,7 +171,19 @@ export const JudgesPanel = ({
         <div>
           {judges.map((judge) => (
             <JudgeRow key={judge._id}>
-              <JudgeName>{judge.name}</JudgeName>
+              <JudgeName>
+                {judge.displayName}
+                {/* Their own choice of name and title; the invitation name
+                    stays beside it so the teacher still knows who this is. */}
+                {judge.showcaseNameConsent && (
+                  <MutedText as="span" style={{ fontWeight: 400 }}>
+                    {", "}
+                    {judge.displayTitle}
+                    {judge.displayName !== judge.name &&
+                      ` · invited as ${judge.name}`}
+                  </MutedText>
+                )}
+              </JudgeName>
               {/* Judges often decide at the presentation itself what they are
                   willing to judge. Changing it here re-scopes the scores they
                   already gave: anything outside the new focus stops counting,

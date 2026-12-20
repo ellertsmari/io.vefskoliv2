@@ -33,11 +33,15 @@ export type FlowStep = {
   eyebrow?: ReactNode;
   description?: ReactNode;
   content: ReactNode;
-  /** Answered. Drives the progress bar and whether Next is enabled. */
+  /** Answered. Drives the progress bar and the review of what is left. */
   complete: boolean;
-  /** Next is allowed even when not complete. */
+  /** May be left unanswered: counts as done, and Next reads "Skip". */
   optional?: boolean;
-  /** Shown beside a disabled Next, saying what is missing. */
+  /**
+   * Shown beside Next while the step is unanswered, as a reminder. It never
+   * blocks: people answer out of order and come back, and the bar above lets
+   * them jump anywhere anyway. Only handing in waits for the answers.
+   */
   missingHint?: string;
 };
 
@@ -116,7 +120,7 @@ export const QuestionFlow = ({
     onIndexChange(next);
   };
 
-  const canAdvance = step.complete || !!step.optional;
+  const answered = step.complete || !!step.optional;
 
   return (
     <Frame>
@@ -181,14 +185,10 @@ export const QuestionFlow = ({
         </SecondaryButton>
         {!isLast && (
           <>
-            {!canAdvance && step.missingHint && (
+            {!answered && step.missingHint && (
               <NavHint>{step.missingHint}</NavHint>
             )}
-            <PrimaryButton
-              type="button"
-              onClick={() => go(safeIndex + 1)}
-              disabled={!canAdvance}
-            >
+            <PrimaryButton type="button" onClick={() => go(safeIndex + 1)}>
               {step.optional && !step.complete ? "Skip" : "Next"}{" "}
               <Icon icon="mdi:arrow-right" aria-hidden />
             </PrimaryButton>

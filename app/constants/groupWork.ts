@@ -504,6 +504,34 @@ export const JUDGE_FOCUS_LABELS: Record<JudgeFocus, string> = {
   code: "Coding",
 };
 
+/** How a judge is described until they type a title of their own. */
+export const DEFAULT_JUDGE_TITLE = "industry judge";
+export const JUDGE_DISPLAY_NAME_MAX = 200;
+export const JUDGE_DISPLAY_TITLE_MAX = 120;
+
+/**
+ * The name and title a judge goes by. Both are theirs to choose once they
+ * have agreed to be named; until then (and for anything they leave empty) it
+ * is the name the teacher invited them under and the plain "industry judge".
+ */
+export function judgeDisplay(
+  judge:
+    | {
+        name?: string | null;
+        displayName?: string | null;
+        displayTitle?: string | null;
+        showcaseNameConsent?: boolean | null;
+      }
+    | null
+    | undefined
+): { name: string; title: string } {
+  const optedIn = !!judge?.showcaseNameConsent;
+  return {
+    name: (optedIn && judge?.displayName?.trim()) || judge?.name || "",
+    title: (optedIn && judge?.displayTitle?.trim()) || DEFAULT_JUDGE_TITLE,
+  };
+}
+
 /** Rubric keys the evaluator must score. Everyone scores the general rows; a focused judge skips the other discipline. */
 export function requiredRubricKeys(
   rubric: RubricItem[] | null | undefined,

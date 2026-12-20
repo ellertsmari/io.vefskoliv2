@@ -18,6 +18,8 @@ import {
   GRADES_TO_AVERAGE,
   REVIEW_GRACE_PERIOD_DAYS,
   GRADING_MONTHS,
+  RETURN_POINTS,
+  guideGradeForReviewAverage,
 } from "constants/peerReview";
 import { extractModuleNumber } from "utils/moduleUtils";
 import { getDiscipline, getIsSpecialty } from "utils/guideTaxonomy";
@@ -278,7 +280,7 @@ export const calculateGrade = (
   }
 
   // Base 5 points for returning a guide
-  const returnPoints = 5;
+  const returnPoints = RETURN_POINTS;
 
   // How many graded reviews must exist before review points count toward the
   // grade. Normally we wait for the full GRADES_TO_AVERAGE so an early single
@@ -301,12 +303,8 @@ export const calculateGrade = (
   // single graded review isn't diluted by a missing second grade.
   const reviewGradeAverage = reviewGradeSum / highestGrades.length;
 
-  // The review grade is on a 0-10 scale and the review half of the grade is
-  // worth up to 5 points. Rescaling 0-10 down to 0-5 is just halving:
-  // (reviewGradeAverage / 10) * 5 === reviewGradeAverage / 2.
-  const reviewPoints = reviewGradeAverage / 2;
-
-  return Math.round((returnPoints + reviewPoints) * 10) / 10;
+  // Return points plus the review half (the average, halved).
+  return guideGradeForReviewAverage(reviewGradeAverage);
 };
 
 export const fetchModules = (
