@@ -1,5 +1,6 @@
-import type { PortfolioContent } from "types/portfolioTypes";
+import type { PortfolioContent, PortfolioTextStyle } from "types/portfolioTypes";
 import { formatMonth } from "./formatMonth";
+import { PORTFOLIO_FONTS } from "./themes";
 import {
   Availability,
   AvailabilityArrow,
@@ -11,7 +12,7 @@ import {
   HeroPhotoPlaceholder,
   HeroSection,
   HeroText,
-  NameOutline,
+  LastName,
   Tagline,
 } from "./Style";
 
@@ -19,13 +20,26 @@ type Props = {
   profile: PortfolioContent["profile"];
   availability: PortfolioContent["availability"];
   showPhoto?: boolean;
+  /* Name and second line styles from the Theme step. Empty = today's look. */
+  textStyle?: PortfolioTextStyle;
 };
 
-export const Hero = ({ profile, availability, showPhoto = false }: Props) => {
+export const Hero = ({
+  profile,
+  availability,
+  showPhoto = false,
+  textStyle = {},
+}: Props) => {
   // The name is one field; only the last word is outlined when shown.
   const words = profile.name.trim().split(/\s+/);
   const lastWord = words.length > 1 ? words.pop() : undefined;
   const headline = profile.headline.trim();
+  // Unknown values (e.g. an old draft) fall back to today's fonts
+  const nameFont =
+    PORTFOLIO_FONTS[textStyle.nameFont ?? "inter"] ?? PORTFOLIO_FONTS.inter;
+  const taglineFont =
+    PORTFOLIO_FONTS[textStyle.taglineFont ?? "dmSerif"] ?? PORTFOLIO_FONTS.dmSerif;
+  const taglineItalic = textStyle.taglineStyle === "italic";
   const tagline = profile.tagline.trim();
 
   const badge = availability.openToInternships && (
@@ -42,19 +56,32 @@ export const Hero = ({ profile, availability, showPhoto = false }: Props) => {
   return (
     <HeroSection $withPhoto={showPhoto}>
       <HeroText>
-        <HeroName>
+        <HeroName $font={nameFont.family}>
           {words.join(" ")}
           {lastWord && (
             <>
               {" "}
-              <NameOutline>{lastWord}</NameOutline>
+              <LastName $nameStyle={textStyle.nameStyle ?? "outline"}>
+                {lastWord}
+              </LastName>
             </>
           )}
         </HeroName>
         {(headline || tagline) && (
           <HeroLines>
             {headline && <Headline>{headline}</Headline>}
-            {tagline && <Tagline>{tagline}</Tagline>}
+            {tagline && (
+              <Tagline
+                $font={
+                  taglineItalic
+                    ? (taglineFont.italicFamily ?? taglineFont.family)
+                    : taglineFont.family
+                }
+                $italic={taglineItalic}
+              >
+                {tagline}
+              </Tagline>
+            )}
           </HeroLines>
         )}
         {badge}

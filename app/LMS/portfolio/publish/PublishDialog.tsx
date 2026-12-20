@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type CSSProperties,
   type FormEvent,
 } from "react";
 import type { ActionResult } from "utils/errors";
@@ -46,6 +47,25 @@ export default function PublishDialog({
     "idle"
   );
   const copyTimer = useRef<number | null>(null);
+  const cancelDeleteRef = useRef<HTMLButtonElement>(null);
+  const deleteSuccessRef = useRef<HTMLParagraphElement>(null);
+  const deleteButtonRef = useRef<HTMLButtonElement>(null);
+  const wasConfirmingDelete = useRef(false);
+
+  useEffect(() => {
+    if (!open) {
+      wasConfirmingDelete.current = false;
+      return;
+    }
+    if (confirmDelete) {
+      cancelDeleteRef.current?.focus();
+    } else if (deleted) {
+      deleteSuccessRef.current?.focus();
+    } else if (wasConfirmingDelete.current) {
+      deleteButtonRef.current?.focus();
+    }
+    wasConfirmingDelete.current = confirmDelete;
+  }, [open, confirmDelete, deleted]);
 
   const closeDialog = useCallback(() => {
     if (isPublishing) return;
@@ -278,8 +298,21 @@ export default function PublishDialog({
             </p>
           )}
           {actionResult?.success === true && (
-            <p className={styles.copyConfirmation} role="status">
-              {visibility === "public" ? "Your changes are live" : "Your changes are saved. Your portfolio is hidden."}
+            <p className={styles.publishSuccess} role="status">
+              <span className={styles.successCheck} aria-hidden="true">
+                &#10003;
+                {/* Confetti: 16 pieces fly out of the check mark (CSS only) */}
+                <span className={styles.confetti}>
+                  {Array.from({ length: 16 }, (_, index) => (
+                    <i key={index} style={{ "--piece": index } as CSSProperties} />
+                  ))}
+                </span>
+              </span>
+              <span>
+                {visibility === "public"
+                  ? "Your portfolio is live!"
+                  : "Your changes are saved. Your portfolio is hidden."}
+              </span>
               {actionResult.message && ` ${actionResult.message}`}
             </p>
           )}
@@ -315,16 +348,56 @@ export default function PublishDialog({
             </div>
           )}
 
-          {deleted && <p role="status">Portfolio deleted. Your local draft is still saved.</p>}
+          {deleted && (
+            <p
+              ref={deleteSuccessRef}
+              className={styles.publishSuccess}
+              role="status"
+              tabIndex={-1}
+            >
+              Portfolio deleted. Your local draft is still saved.
+            </p>
+          )}
           {publishedUrl && onDelete && (
             <div className={styles.warning}>
               {confirmDelete ? (
                 <>
-                  <p>This cannot be undone. Your published page will be removed, but your local draft stays so you can publish again later.</p>
-                  <button type="button" className={styles.secondaryButton} disabled={isPublishing} onClick={() => setConfirmDelete(false)}>Cancel</button>
-                  <button type="button" className={styles.secondaryButton} disabled={isPublishing} onClick={handleDelete}>Confirm deletion</button>
+                  <p>
+                    This cannot be undone. Your published page will be removed,
+                    but your local draft stays so you can publish again later.
+                  </p>
+                  <button
+                    ref={cancelDeleteRef}
+                    type="button"
+                    className={styles.secondaryButton}
+                    disabled={isPublishing}
+                    onClick={() => {
+                      setConfirmDelete(false);
+                      setRequestError(null);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.destructiveButton}
+                    disabled={isPublishing}
+                    onClick={handleDelete}
+                  >
+                    Confirm deletion
+                  </button>
                 </>
-              ) : <button type="button" className={styles.secondaryButton} disabled={isPublishing} onClick={() => setConfirmDelete(true)}>Delete my portfolio</button>}
+              ) : (
+                <button
+                  ref={deleteButtonRef}
+                  type="button"
+                  className={styles.secondaryButton}
+                  disabled={isPublishing}
+                  onClick={() => setConfirmDelete(true)}
+                >
+                  Delete my portfolio
+                </button>
+              )}
             </div>
           )}
           <footer className={styles.footer}>

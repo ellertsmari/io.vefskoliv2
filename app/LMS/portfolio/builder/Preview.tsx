@@ -4,6 +4,7 @@ import { useState } from "react";
 import { FiMonitor, FiSmartphone } from "react-icons/fi";
 import { PortfolioView } from "app/components/portfolio/view/PortfolioView";
 import { useGuideReturnResolution } from "./useGuideReturnResolution";
+import { useShowcaseProjectResolution } from "./useShowcaseProjectResolution";
 import type {
   LocalDraft,
   PortfolioTheme,
@@ -60,8 +61,16 @@ export default function Preview({
     status: resolutionStatus,
     error: resolutionError,
   } = useGuideReturnResolution(draft.content.projects);
+  const {
+    resolvedShowcaseProjects,
+    status: showcaseResolutionStatus,
+    error: showcaseResolutionError,
+  } = useShowcaseProjectResolution(draft.content.projects);
   const hasGuideReturns = draft.content.projects.some(
     (project) => project.source === "guideReturn"
+  );
+  const hasShowcaseProjects = draft.content.projects.some(
+    (project) => project.source === "groupShowcase"
   );
 
   const previewPortfolio: PublicPortfolio = showExample
@@ -115,6 +124,11 @@ export default function Preview({
             {resolutionError}
           </p>
         )}
+        {showcaseResolutionError && hasShowcaseProjects && !showExample && (
+          <p className={styles.resolutionError} role="alert">
+            {showcaseResolutionError}
+          </p>
+        )}
       <div className={styles.previewBody}>
         <div
           className={device === "mobile" ? styles.mobile : styles.desktop}
@@ -124,11 +138,29 @@ export default function Preview({
             <EmptyState onStart={onStart} />
           ) : (
             <PortfolioView
-              portfolio={previewPortfolio}
+              portfolio={{
+                ...previewPortfolio,
+                content: {
+                  ...previewPortfolio.content,
+                  projects: previewPortfolio.content.projects.map((project) =>
+                    project.source === "groupShowcase"
+                      ? { id: project.id, source: "groupShowcase" }
+                      : project
+                  ),
+                },
+                resolvedShowcaseProjects: showExample
+                  ? undefined
+                  : resolvedShowcaseProjects,
+              }}
               onReorderProjects={showExample ? undefined : reorderProject}
               guideReturnResolution={
                 !showExample && resolutionStatus !== "loaded"
                   ? resolutionStatus
+                  : undefined
+              }
+              showcaseProjectResolution={
+                !showExample && showcaseResolutionStatus !== "loaded"
+                  ? showcaseResolutionStatus
                   : undefined
               }
             />

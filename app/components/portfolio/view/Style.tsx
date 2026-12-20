@@ -2,6 +2,7 @@
 import styled, { css } from "styled-components";
 import { HiOutlineArrowLongRight } from "react-icons/hi2";
 import { GalleryItemContainer, GalleryItemImage } from "app/components/gallery/styles";
+import type { PortfolioNameStyle } from "types/portfolioTypes";
 
 /* Shared look of the public portfolio page. Colours come from the
    --portfolio-* variables that themes.ts sets for the chosen theme. */
@@ -254,9 +255,9 @@ export const HeroPhotoPlaceholder = styled(HeroPhoto)`
   text-transform: uppercase;
 `;
 
-export const HeroName = styled.h1`
+export const HeroName = styled.h1<{ $font: string }>`
   margin: 0;
-  font-family: var(--portfolio-sans), sans-serif;
+  font-family: ${({ $font }) => $font};
   font-size: clamp(3rem, 8cqi, 6rem);
   font-weight: 500;
   line-height: 1;
@@ -264,12 +265,17 @@ export const HeroName = styled.h1`
   overflow-wrap: anywhere; /* a very long name wraps instead of widening the page */
 `;
 
-/* Still real text, so screen readers and search engines read it. */
-export const NameOutline = styled.span`
-  @supports (-webkit-text-stroke: 1px black) {
-    color: transparent;
-    -webkit-text-stroke: 1.5px var(--portfolio-text);
-  }
+/* The last name: outlined (the default) or filled like the first name.
+   Still real text, so screen readers and search engines read it. */
+export const LastName = styled.span<{ $nameStyle: PortfolioNameStyle }>`
+  ${({ $nameStyle }) =>
+    $nameStyle === "outline" &&
+    css`
+      @supports (-webkit-text-stroke: 1px black) {
+        color: transparent;
+        -webkit-text-stroke: 1.5px var(--portfolio-text);
+      }
+    `}
 `;
 
 /* The headline and the tagline share one line; on phones the tagline wraps
@@ -293,11 +299,13 @@ export const Headline = styled.span`
   font-weight: 700;
 `;
 
-export const Tagline = styled.span`
+export const Tagline = styled.span<{ $font: string; $italic: boolean }>`
   color: var(--portfolio-accent);
-  font-family: var(--portfolio-serif), serif;
+  font-family: ${({ $font }) => $font};
+  font-style: ${({ $italic }) => ($italic ? "italic" : "normal")};
   font-size: clamp(1.5rem, 3.1cqi, 2.5rem);
-  letter-spacing: 0.02em;
+  /* Italic letters already lean into each other, so no extra space */
+  letter-spacing: ${({ $italic }) => ($italic ? "0" : "0.02em")};
 
   ${CONTAINER} (max-width: ${BREAKPOINT}) {
     margin-left: auto;
@@ -435,6 +443,39 @@ export const ProjectPlaceholder = styled(ProjectImage)`
   font-size: var(--text-xs);
   letter-spacing: 0.08em;
   text-transform: uppercase;
+`;
+
+export const ProjectSourceBadge = styled.span`
+  display: inline-flex;
+  align-self: center;
+  flex: none;
+  white-space: nowrap;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--portfolio-badge);
+  color: var(--portfolio-badge-text);
+  font-family: var(--portfolio-sans), sans-serif;
+  font-size: var(--text-xs);
+  font-weight: 400;
+`;
+
+export const ProjectTitleRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+
+  & > h3 {
+    flex: 1;
+    min-width: 0;
+  }
+`;
+
+export const ProjectMemberNames = styled.p`
+  margin: 0;
+  color: var(--portfolio-muted);
+  font-family: var(--portfolio-mono), monospace;
+  font-size: var(--text-xs);
 `;
 
 /* The full text of a long project description, shown over the cut one.

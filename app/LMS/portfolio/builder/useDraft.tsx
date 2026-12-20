@@ -1,9 +1,13 @@
 
 "use client";
 
-import type { LocalDraft, PortfolioContent } from "types/portfolioTypes";
+import type {
+  LocalDraft,
+  PortfolioContent,
+  PortfolioTextStyle,
+} from "types/portfolioTypes";
 import { getMyPortfolio } from "serverActions/portfolio/getMyPortfolio";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { getPortfolioAvatar } from "serverActions/portfolio/getPortfolioAvatar";
 import { getPortfolioStudentId } from "serverActions/portfolio/getPortfolioStudentId";
 import { deletePortfolio } from "serverActions/portfolio/deletePortfolio";
@@ -78,6 +82,11 @@ export function useDraft() {
   const [publishedVisibility, setPublishedVisibility] = useState<"public" | "hidden">("public");
   const [publishedSlug, setPublishedSlug] = useState<string | null>(null);
   const [visibility, setVisibility] = useState<"public" | "hidden">("public");
+  const [notice, setNotice] = useState<string | null>(null);
+  
+  // Debounce timer for autosave (Issue 1)
+  const debounceTimerRef = useRef<number | null>(null);
+  
   const canPublish = isLoaded && !loadError;
   const slug = slugOverride ?? slugFromName(draft.content.profile.name);
   const setSlug = (value: string) => setSlugOverride(value);
@@ -108,6 +117,7 @@ export function useDraft() {
         // Check only this student's saved draft
         const saved = localStorage.getItem(key);
         let hasLocalDraft = false;
+        let loadedLocalDraft: LocalDraft | null = null;
         
         if (saved) {
         try {
@@ -136,6 +146,7 @@ export function useDraft() {
 
             setHasLocalChanges(true);
             hasLocalDraft = true;
+            loadedLocalDraft = localDraft;
         } catch (error) {
             console.warn("Removing invalid local portfolio draft:", error);
             localStorage.removeItem(key);
@@ -170,7 +181,43 @@ export function useDraft() {
           setPublishedVisibility(result.data.visibility);
           setVisibility(result.data.visibility);
 
-          if (hasLocalDraft) return;
+          if (hasLocalDraft && loadedLocalDraft) {
+            // Check if published portfolio is newer than local draft (Issue 2 fix)
+            if (loadedLocalDraft.basedOn) {
+              const draftTime = new Date(loadedLocalDraft.basedOn).getTime();
+              const serverTime = new Date(result.data.updatedAt).getTime();
+              
+              if (serverTime > draftTime) {
+                localStorage.removeItem(key);
+                const availableFrom = new Date(
+                  result.data.content.availability.availableFrom
+                );
+
+                if (Number.isNaN(availableFrom.getTime())) {
+                  throw new Error("Invalid availability date");
+                }
+
+                setDraft({
+                  content: {
+                    ...result.data.content,
+                    availability: {
+                      ...result.data.content.availability,
+                      availableFrom,
+                    },
+                  },
+                  savedAt: "",
+                  basedOn: result.data.updatedAt,
+                });
+                setHasLocalChanges(false);
+                setNotice(
+                  "A newer version was published on another device, so we loaded it."
+                );
+                return;
+              }
+            }
+            setIsLoaded(true);
+            return;
+          }
 
           const availableFrom = new Date(
             result.data.content.availability.availableFrom
@@ -375,8 +422,28 @@ export function useDraft() {
     }));
   };
 
+  const markThemeVisited = () => {
+    if (!isLoaded || draft.themeVisited) return;
+    setHasLocalChanges(true);
+    setDraft(previous => ({ ...previous, themeVisited: true }));
+  };
+
+  const updateTextStyle = (
+    changes: Partial<PortfolioTextStyle>
+  ) => {
+    setHasLocalChanges(true);
+
+    setDraft((previous) => ({
+      ...previous,
+      savedAt: new Date().toISOString(),
+      content: {
+        ...previous.content,
+        ...changes,
+      },
+    }));
+  };
+
   // 8. Save the draft to localStorage only
-  
   const saveDraft = useCallback(() => {
     if (!isLoaded || !storageKey) return;
 
@@ -402,13 +469,96 @@ export function useDraft() {
     }
   }, [draft, isLoaded, storageKey]);
 
+  const saveDraftRef = useRef(saveDraft);
+  useEffect(() => {
+    saveDraftRef.current = saveDraft;
+  }, [saveDraft]);
 
-  // Automatically save whenever the student makes changes
+  // Debounced autosave (Issue 1 fix - reduces write frequency)
+  const debouncedSaveDraft = useCallback(() => {
+    if (debounceTimerRef.current !== null) {
+      clearTimeout(debounceTimerRef.current);
+    }
+    
+    debounceTimerRef.current = window.setTimeout(() => {
+      saveDraft();
+      debounceTimerRef.current = null;
+    }, 500);
+  }, [saveDraft]);
+
+  // Automatically save whenever the student makes changes (with debouncing)
   useEffect(() => {
     if (!isLoaded || !hasLocalChanges) return;
 
-    saveDraft();
-  }, [draft, isLoaded, hasLocalChanges, saveDraft]);
+    debouncedSaveDraft();
+  }, [draft, isLoaded, hasLocalChanges, debouncedSaveDraft]);
+
+  // Listen for changes from other tabs (Issue 1 fix)
+  useEffect(() => {
+    if (!storageKey || !isLoaded) return;
+    
+    const handleStorageChange = (event: StorageEvent) => {
+      // Only respond to changes from OTHER tabs
+      if (event.key !== storageKey || event.newValue === null) return;
+      
+      try {
+        if (debounceTimerRef.current !== null) return;
+
+        const remoteVersion = JSON.parse(event.newValue) as LocalDraft;
+
+        const remoteTime = Date.parse(remoteVersion.savedAt);
+        const currentTime = Date.parse(draft.savedAt);
+        if (
+          Number.isFinite(remoteTime) &&
+          Number.isFinite(currentTime) &&
+          remoteTime < currentTime
+        ) {
+          return;
+        }
+
+        const availableFrom = new Date(
+          remoteVersion.content.availability.availableFrom
+        );
+
+        if (Number.isNaN(availableFrom.getTime())) {
+          throw new Error("Invalid availability date");
+        }
+
+        setDraft({
+          ...remoteVersion,
+          content: {
+            ...remoteVersion.content,
+            availability: {
+              ...remoteVersion.content.availability,
+              availableFrom,
+            },
+          },
+        });
+        setHasLocalChanges(false);
+      } catch (error) {
+        console.warn("Could not parse remote draft from other tab:", error);
+      }
+    };
+    
+    window.addEventListener("storage", handleStorageChange);
+    return () => window.removeEventListener("storage", handleStorageChange);
+  }, [storageKey, isLoaded, draft.savedAt]);
+
+  useEffect(() => {
+    const flushPendingSave = () => {
+      if (debounceTimerRef.current !== null) {
+        clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+        saveDraftRef.current();
+      }
+    };
+
+    window.addEventListener("beforeunload", flushPendingSave);
+    return () => {
+      window.removeEventListener("beforeunload", flushPendingSave);
+      flushPendingSave();
+    };
+  }, []);
 
   const publishDraftResult = async (): Promise<ActionResult<{ slug: string }>> => {
     setIsPublishing(true);
@@ -423,6 +573,11 @@ export function useDraft() {
 
       if (!result.success) {
         return result;
+      }
+
+      if (debounceTimerRef.current !== null) {
+        clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
       }
 
       setSlugOverride(result.data.slug);
@@ -444,7 +599,7 @@ export function useDraft() {
         savedAt: "",
         basedOn: result.data.updatedAt,
       }));
-      setHasLocalChanges(false);
+      setHasLocalChanges(Boolean(draft.themeVisited));
 
       if (storageKey) {
         try {
@@ -518,7 +673,9 @@ export function useDraft() {
     reorderProject,
     updateContact,
     setTheme,
+    markThemeVisited,
     setAccentColor,
+    updateTextStyle,
     saveDraft,
     isPublishing,
     publishDraft,
@@ -529,5 +686,6 @@ export function useDraft() {
     publishedSlug,
     visibility,
     setVisibility,
+    notice,
   };
 }

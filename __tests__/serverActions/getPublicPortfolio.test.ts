@@ -13,6 +13,8 @@ import {
 import { auth } from "../../auth";
 import { Portfolio } from "models/portfolio";
 import { Return } from "models/return";
+import { GroupProject } from "models/groupProject";
+import { Team } from "models/team";
 import { getPublicPortfolio } from "serverActions/portfolio/getPublicPortfolio";
 import { mockPortfolioContent } from "utils/portfolio/mockPortfolio";
 
@@ -197,6 +199,73 @@ describe("getPublicPortfolio", () => {
     jest.spyOn(console, "error").mockImplementation(() => {});
 
     await expect(getPublicPortfolio(SLUG)).resolves.toBeNull();
+  });
+
+  it("resolves current showcase details and consented names without exposing the team id", async () => {
+    const owner = await createDummyUser();
+    const teammate = await createDummyUser();
+    const groupProject = await GroupProject.create({
+      title: "Community project",
+      startDate: new Date("2026-01-01T00:00:00.000Z"),
+      endDate: new Date("2026-02-01T00:00:00.000Z"),
+      status: "active",
+      createdBy: owner._id,
+    });
+    const team = await Team.create({
+      project: groupProject._id,
+      name: "Team Garden",
+      members: [owner._id, teammate._id],
+      projectName: "Community Garden",
+      projectDescription: "A place for neighbours to grow food.",
+      coverImage: "https://example.com/garden.png",
+      links: { website: "https://garden.example.com" },
+      showcaseConsents: [{ user: teammate._id, name: true }],
+    });
+    await Portfolio.create({
+      studentId: owner._id,
+      slug: SLUG,
+      visibility: "public",
+      publishedAt: new Date("2026-11-05T12:00:00.000Z"),
+      content: {
+        ...mockPortfolioContent,
+        projects: [
+          {
+            id: "group-project-card",
+            source: "groupShowcase",
+            teamId: team._id.toString(),
+          },
+        ],
+      },
+    });
+
+    const first = await getPublicPortfolio(SLUG);
+    expect(first?.content.projects).toEqual([
+      { id: "group-project-card", source: "groupShowcase" },
+    ]);
+    expect(first?.resolvedShowcaseProjects).toEqual({
+      "group-project-card": {
+        title: "Community Garden",
+        description: "A place for neighbours to grow food.",
+        imageUrl: "https://example.com/garden.png",
+        liveUrl: "https://garden.example.com",
+        githubUrl: "",
+        figmaUrl: "",
+        memberNames: [teammate.name],
+        showcaseUrl: `/showcase/${team._id}`,
+      },
+    });
+    expect(first?.content.projects[0]).not.toHaveProperty("teamId");
+
+    await Team.updateOne(
+      { _id: team._id },
+      { $set: { "showcaseConsents.0.name": false } }
+    );
+    const afterWithdrawal = await getPublicPortfolio(SLUG);
+
+    expect(
+      afterWithdrawal?.resolvedShowcaseProjects?.["group-project-card"]
+        .memberNames
+    ).toEqual([]);
   });
 
 });

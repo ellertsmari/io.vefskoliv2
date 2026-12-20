@@ -10,6 +10,7 @@ import type {
   PortfolioTheme,
   PortfolioProject,
   PortfolioContent,
+  PortfolioTextStyle,
 } from "types/portfolioTypes";
 
 type SidePanelProps = ProfileProps & {
@@ -20,6 +21,7 @@ type SidePanelProps = ProfileProps & {
   setTheme: (theme: PortfolioTheme) => void;
   addProject: (project?: PortfolioProject) => void;
   setAccentColor: (color: string) => void;
+  updateTextStyle: (changes: Partial<PortfolioTextStyle>) => void;
   updateProject: (id: string, project: PortfolioProject) => void;
   removeProject: (id: string) => void;
   reorderProject: (draggedId: string, targetId: string) => void;
@@ -34,6 +36,7 @@ export default function SidePanel({
   draft,
   setTheme,
   setAccentColor,
+  updateTextStyle,
   addProject,
   updateProject,
   removeProject,
@@ -81,13 +84,14 @@ export default function SidePanel({
       />
     );
     title = "Choose your best work";
-    description = "Select projects from your course submissions or add your own. Choose up to six.";
+    description = "Select course submissions or group projects, or add your own. Choose up to six.";
   } else if (activeStep === "theme") {
     stepContent = (
       <ThemeStep
         draft={draft}
         setTheme={setTheme}
         setAccentColor={setAccentColor}
+        updateTextStyle={updateTextStyle}
       />
     );
     title = "Pick a look";

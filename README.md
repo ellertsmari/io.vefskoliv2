@@ -16,6 +16,7 @@ The learning management system for Vefskólinn's web development programme. Stud
 | **Projects and peer review** | Project submissions, feedback between students, teacher grading of reviews, and clear progress states. |
 | **Interactive exercises** | Quizzes, short answers, and JavaScript/TypeScript coding tasks, with feedback, saved attempts, and teacher review of held answers. |
 | **Community activity logs** | Activity forms with dates, hours, evidence images, teacher approval, and progress across configurable reporting periods. |
+| **Student portfolio** | A builder where students create a personal portfolio from their own, guide and group projects, pick a theme, and publish it on a public page. See the [portfolio guide](docs/portfolio.md). |
 | **Group projects** | Team workspaces, project milestones, rubric assessment, peer evaluation, and publication to the project showcase. |
 | **Course planning** | A semester calendar, teacher availability, and student meeting bookings. |
 | **People and progress** | Student and teacher dashboards, account approvals, profiles, and teacher reports. |
@@ -82,7 +83,7 @@ Configure these only when working on the corresponding feature:
 | --- | --- |
 | **Zoom recordings** | `ZOOM_ACCOUNT_ID`, `ZOOM_CLIENT_ID`, and `ZOOM_CLIENT_SECRET` for the configured account's server-to-server OAuth app. |
 | **Canvas / LTI** | Start with [.env.lti.example](.env.lti.example) and the [LTI setup guide](documentation/LTI_SETUP.md). Existing LTI routes also read `NEXTAUTH_SECRET`; keep it aligned with `AUTH_SECRET`. |
-| **Vercel Blob** | Configure a Blob store for public showcase image uploads. See the [upload route](app/api/blob/upload/route.ts). |
+| **Vercel Blob** | `BLOB_READ_WRITE_TOKEN` for showcase images and portfolio uploads (photo, project images, CV). See the [upload route](app/api/blob/upload/route.ts). |
 | **Google Drive** | Currently a shared-folder link in [GoogleDriveButton](app/LMS/resources/components/googleDriveButton/googleDriveButton.tsx). Automatic recording uploads are not implemented. |
 
 Activity-log evidence images use a separate, authenticated storage path; they are not public showcase uploads.
@@ -128,6 +129,7 @@ app/
 ├── LMS/                 Dashboards, calendar, groups, reports, and resources
 ├── guides/              Guide pages, exercises, submissions, and activity logs
 ├── showcase/            Public group-project showcase
+├── portfolio/           Public student portfolio pages
 ├── api/                 Route handlers for guides, uploads, evidence, and LTI
 ├── components/          Feature components and navigation
 ├── UIcomponents/        Shared interface components
@@ -159,6 +161,7 @@ vercel.json              Deployment configuration
 | Group assessment | [Peer evaluation](docs/peer-evaluation.md) |
 | Group project briefs | [Writing a project brief](docs/writing-a-project-brief.md) |
 | Who can see feedback and grades | [Feedback visibility](docs/feedback-visibility.md) |
+| Student portfolio | [Portfolio guide](docs/portfolio.md) |
 | Canvas connection | [LTI setup](documentation/LTI_SETUP.md) · [Canvas integration](documentation/CANVAS_INTEGRATION_GUIDE.md) |
 
 Some longer design notes describe earlier implementation stages. Use the current code and tests to confirm behaviour when a historical note differs.

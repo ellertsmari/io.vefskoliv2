@@ -3,9 +3,11 @@
 import { useEffect, useState, type PointerEvent } from "react";
 import { ImageUploadField } from "UIcomponents/imageUpload/ImageUploadField";
 import { getMyGuideReturns } from "serverActions/portfolio/getMyGuideReturns";
+import { getMyShowcaseTeams } from "serverActions/portfolio/getMyShowcaseTeams";
 import type { StudentGuideReturn } from "serverActions/portfolio/guideReturns";
 import type {
   CustomPortfolioProject,
+  GroupShowcaseProjectOption,
   GuideReturnPortfolioProject,
   PortfolioProject,
 } from "types/portfolioTypes";
@@ -13,6 +15,7 @@ import { useDragAndDrop } from "../../../utils/dragAndDrop/useDragAndDrop";
 import { isValidProjectLink } from "utils/portfolio/projectLink";
 import styles from "./ProjectsStep.module.css";
 import SubmissionPicker from "./SubmissionPicker";
+import ShowcaseProjectPicker from "./ShowcaseProjectPicker";
 
 type ProjectsStepProps = {
   projects: PortfolioProject[];
@@ -32,6 +35,13 @@ export default function ProjectsStep({
   const [guideReturns, setGuideReturns] = useState<StudentGuideReturn[]>([]);
   const [isLoadingReturns, setIsLoadingReturns] = useState(true);
   const [returnsError, setReturnsError] = useState<string | null>(null);
+  const [showcaseTeams, setShowcaseTeams] = useState<
+    GroupShowcaseProjectOption[]
+  >([]);
+  const [isLoadingShowcaseTeams, setIsLoadingShowcaseTeams] = useState(true);
+  const [showcaseTeamsError, setShowcaseTeamsError] = useState<string | null>(
+    null
+  );
   const {
     handleDragStart,
     handleDragOver,
@@ -70,8 +80,38 @@ export default function ProjectsStep({
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+
+    getMyShowcaseTeams()
+      .then((result) => {
+        if (!active) return;
+        if (!result.success) {
+          setShowcaseTeamsError(result.message);
+          return;
+        }
+        setShowcaseTeams(result.data);
+      })
+      .catch((error: unknown) => {
+        console.error("Could not load your showcase group projects:", error);
+        if (active) {
+          setShowcaseTeamsError("Could not load your group projects.");
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoadingShowcaseTeams(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const submissionsById = new Map(
     guideReturns.map((submission) => [submission.id, submission])
+  );
+  const showcaseTeamsById = new Map(
+    showcaseTeams.map((team) => [team.teamId, team])
   );
 
   return (
@@ -86,6 +126,20 @@ export default function ProjectsStep({
             id: crypto.randomUUID(),
             source: "guideReturn",
             returnId,
+          });
+        }}
+      />
+
+      <ShowcaseProjectPicker
+        teams={showcaseTeams}
+        projects={projects}
+        isLoading={isLoadingShowcaseTeams}
+        error={showcaseTeamsError}
+        onAdd={(teamId) => {
+          addProject({
+            id: crypto.randomUUID(),
+            source: "groupShowcase",
+            teamId,
           });
         }}
       />
@@ -109,6 +163,23 @@ export default function ProjectsStep({
                 submission={submissionsById.get(project.returnId)}
                 isLoading={isLoadingReturns}
                 hasError={returnsError !== null}
+                index={index}
+                removeProject={removeProject}
+                handleDragStart={handleDragStart}
+                handleDrop={handleDrop}
+                handleDragEnd={handleDragEnd}
+                handlePointerDown={handlePointerDown}
+                handlePointerMove={handlePointerMove}
+                handlePointerUp={handlePointerUp}
+                handlePointerCancel={handlePointerCancel}
+              />
+            ) : project.source === "groupShowcase" ? (
+              <GroupShowcaseProjectCard
+                key={project.id}
+                project={project}
+                team={showcaseTeamsById.get(project.teamId)}
+                isLoading={isLoadingShowcaseTeams}
+                hasError={showcaseTeamsError !== null}
                 index={index}
                 removeProject={removeProject}
                 handleDragStart={handleDragStart}
@@ -153,6 +224,96 @@ export default function ProjectsStep({
         )}
       </section>
     </form>
+  );
+}
+
+type GroupShowcaseProjectCardProps = ProjectOrderProps & {
+  project: Extract<PortfolioProject, { source: "groupShowcase" }>;
+  team?: GroupShowcaseProjectOption;
+  isLoading: boolean;
+  hasError: boolean;
+  index: number;
+  removeProject: ProjectsStepProps["removeProject"];
+};
+
+function GroupShowcaseProjectCard({
+  project,
+  team,
+  isLoading,
+  hasError,
+  index,
+  removeProject,
+  handleDragStart,
+  handleDrop,
+  handleDragEnd,
+  handlePointerDown,
+  handlePointerMove,
+  handlePointerUp,
+  handlePointerCancel,
+}: GroupShowcaseProjectCardProps) {
+  const title =
+    team?.title ??
+    (isLoading
+      ? "Loading group project…"
+      : hasError
+        ? "Could not verify group project"
+        : "Group project unavailable");
+
+  return (
+    <article
+      className={styles.projectCard}
+      data-reorder-id={project.id}
+      onDrop={() => handleDrop(project.id)}
+      onDragEnd={handleDragEnd}
+    >
+      <div className={styles.projectHeader}>
+        <span className={styles.projectNumber}>
+          {String(index + 1).padStart(2, "0")}
+        </span>
+        <button
+          type="button"
+          className={styles.dragHandle}
+          draggable={true}
+          onDragStart={(event) => {
+            event.dataTransfer.setData("text/plain", project.id);
+            event.dataTransfer.effectAllowed = "move";
+            handleDragStart(project.id);
+          }}
+          onDragEnd={handleDragEnd}
+          onPointerDown={(event) => handlePointerDown(project.id, event)}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerCancel}
+          style={{ touchAction: "none" }}
+          aria-label={`Drag ${title} to reorder`}
+          title="Drag to reorder"
+        >
+          ⋮⋮
+        </button>
+        <button
+          type="button"
+          onClick={() => removeProject(project.id)}
+          className={styles.deleteButton}
+          aria-label={`Remove ${title}`}
+        >
+          Remove project
+        </button>
+      </div>
+      <div className={styles.guideReturnDetails}>
+        {team?.imageUrl && (
+          // eslint-disable-next-line @next/next/no-img-element -- showcase images may be externally hosted
+          <img src={team.imageUrl} alt="" />
+        )}
+        <div>
+          <span className={styles.guideReturnType}>GROUP PROJECT</span>
+          <h3>{title}</h3>
+          {team?.memberNames.length ? (
+            <p>{team.memberNames.join(", ")}</p>
+          ) : null}
+          {team?.description && <p>{team.description}</p>}
+        </div>
+      </div>
+    </article>
   );
 }
 

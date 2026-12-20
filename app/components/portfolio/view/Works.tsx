@@ -3,6 +3,7 @@
 import type {
   GuideReturnResolutionStatus,
   PublicPortfolioProject,
+  ResolvedGroupShowcaseProject,
   ResolvedGuideReturn,
 } from "types/portfolioTypes";
 import { useDragAndDrop } from "../../../utils/dragAndDrop/useDragAndDrop";
@@ -21,15 +22,19 @@ const columnsFor = (count: number): 1 | 2 | 3 => {
 type Props = {
   projects: PublicPortfolioProject[];
   resolvedReturns?: Record<string, ResolvedGuideReturn>;
+  resolvedShowcaseProjects?: Record<string, ResolvedGroupShowcaseProject>;
   onReorderProjects?: (draggedId: string, targetId: string) => void;
   guideReturnResolution?: GuideReturnResolutionStatus;
+  showcaseProjectResolution?: GuideReturnResolutionStatus;
 };
 
 export const Works = ({
   projects,
   resolvedReturns,
+  resolvedShowcaseProjects,
   onReorderProjects,
   guideReturnResolution,
+  showcaseProjectResolution,
 }: Props) => {
   const {
     handleDragStart,
@@ -53,7 +58,9 @@ export const Works = ({
             key={project.id}
             project={project}
             resolvedReturns={resolvedReturns}
+            resolvedShowcaseProjects={resolvedShowcaseProjects}
             guideReturnResolution={guideReturnResolution}
+            showcaseProjectResolution={showcaseProjectResolution}
             onDragStartProject={
               onReorderProjects
                 ? () => handleDragStart(project.id)

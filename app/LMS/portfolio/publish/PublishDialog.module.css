@@ -276,7 +276,8 @@
 }
 
 .primaryButton,
-.secondaryButton {
+.secondaryButton,
+.destructiveButton {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -296,7 +297,8 @@
   color: var(--primary-white);
 }
 
-.primaryButton:disabled {
+.primaryButton:disabled,
+.destructiveButton:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
@@ -307,9 +309,17 @@
   color: var(--primary-black-100);
 }
 
+.destructiveButton {
+  border: 1px solid var(--error-failure-100);
+  background: var(--error-failure-100);
+  color: var(--primary-black-100);
+}
+
 .primaryButton:focus-visible,
 .secondaryButton:focus-visible,
-.closeButton:focus-visible {
+.destructiveButton:focus-visible,
+.closeButton:focus-visible,
+.publishSuccess:focus-visible {
   outline: 2px solid var(--primary-black-100);
   outline-offset: 2px;
 }
@@ -338,5 +348,96 @@
 
   .footer button {
     flex: 1 1 0;
+  }
+}
+
+.publishSuccess {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-sm);
+  color: var(--primary-black-100);
+}
+
+.successCheck {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent-green-100);
+  color: var(--primary-black-100);
+  animation: publishCheck 1.2s ease-out;
+}
+
+@keyframes publishCheck {
+  0% { transform: scale(0.5); opacity: 0; }
+  35% { transform: scale(1.2); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .successCheck { animation: none; }
+}
+
+/* Confetti around the check mark: each piece turns by its own angle
+   (16 × 22.5° = a full circle), flies out and fades away. */
+.successCheck {
+  position: relative;
+}
+
+.confetti {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  pointer-events: none;
+}
+
+.confetti i {
+  --angle: calc(var(--piece) * 22.5deg);
+  position: absolute;
+  top: -4px;
+  left: -3px;
+  width: 6px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--accent-violet-100);
+  opacity: 0;
+  animation: confettiBurst 1.4s ease-out 0.15s forwards;
+}
+
+.confetti i:nth-child(5n + 1) { background: var(--accent-amber-100); }
+.confetti i:nth-child(5n + 2) { background: var(--accent-rose-100); }
+.confetti i:nth-child(5n + 3) { background: var(--accent-teal-100); }
+.confetti i:nth-child(5n + 4) { background: var(--accent-blue-100); }
+
+/* Every second piece is a small dot that stays closer */
+.confetti i:nth-child(even) {
+  --distance: 24px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+
+@keyframes confettiBurst {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateY(0) rotate(0);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    /* 32px max, so the pieces stay inside the dialog's padding */
+    transform: rotate(var(--angle)) translateY(calc(-1 * var(--distance, 32px)))
+      rotate(540deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
   }
 }

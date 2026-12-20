@@ -1,12 +1,20 @@
 import { act, render, screen } from "@testing-library/react";
 import Preview from "../../app/LMS/portfolio/builder/Preview";
 import { getMyGuideReturns } from "serverActions/portfolio/getMyGuideReturns";
+import { getMyShowcaseTeams } from "serverActions/portfolio/getMyShowcaseTeams";
 import type { StudentGuideReturn } from "serverActions/portfolio/guideReturns";
-import type { LocalDraft } from "types/portfolioTypes";
+import type {
+  GroupShowcaseProjectOption,
+  LocalDraft,
+} from "types/portfolioTypes";
 import { mockPortfolioContent } from "utils/portfolio/mockPortfolio";
 
 jest.mock("serverActions/portfolio/getMyGuideReturns", () => ({
   getMyGuideReturns: jest.fn(),
+}));
+
+jest.mock("serverActions/portfolio/getMyShowcaseTeams", () => ({
+  getMyShowcaseTeams: jest.fn(),
 }));
 
 const submission: StudentGuideReturn = {
@@ -38,6 +46,10 @@ const createDraft = (): LocalDraft => ({
 describe("Portfolio preview submitted projects", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(getMyShowcaseTeams).mockResolvedValue({
+      success: true,
+      data: [],
+    });
   });
 
   it("requests referenced submissions and shows them after they resolve", async () => {
@@ -67,6 +79,49 @@ describe("Portfolio preview submitted projects", () => {
     expect(
       screen.queryByRole("heading", { name: "Submitted project unavailable" })
     ).not.toBeInTheDocument();
+  });
+
+  it("resolves showcase projects and displays consented team names", async () => {
+    const showcaseProject: GroupShowcaseProjectOption = {
+      teamId: "team-123",
+      title: "Community Garden",
+      description: "A place for neighbours to grow food.",
+      imageUrl: null,
+      liveUrl: "https://garden.example.com",
+      githubUrl: "",
+      figmaUrl: "",
+      memberNames: ["Alex"],
+      showcaseUrl: "/showcase/team-123",
+    };
+    jest.mocked(getMyShowcaseTeams).mockResolvedValue({
+      success: true,
+      data: [showcaseProject],
+    });
+    const draft: LocalDraft = {
+      ...createDraft(),
+      content: {
+        ...mockPortfolioContent,
+        projects: [
+          {
+            id: "group-portfolio-project",
+            source: "groupShowcase",
+            teamId: showcaseProject.teamId,
+          },
+        ],
+      },
+    };
+
+    render(<Preview draft={draft} setTheme={jest.fn()} />);
+
+    expect(getMyShowcaseTeams).toHaveBeenCalledWith([showcaseProject.teamId]);
+    expect(
+      await screen.findByRole("heading", { name: showcaseProject.title })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Group project")).toBeInTheDocument();
+    expect(screen.getByText("Alex")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Showcase" })
+    ).toHaveAttribute("href", showcaseProject.showcaseUrl);
   });
 
   it("shows unavailable only after a successful lookup finds no submission", async () => {

@@ -2,6 +2,7 @@ import { FiArrowUpRight } from "react-icons/fi";
 import type {
   GuideReturnResolutionStatus,
   PublicPortfolioProject,
+  ResolvedGroupShowcaseProject,
   ResolvedGuideReturn,
 } from "types/portfolioTypes";
 import {
@@ -22,6 +23,9 @@ import {
   ProjectImage,
   ProjectDragHandle,
   ProjectPlaceholder,
+  ProjectSourceBadge,
+  ProjectTitleRow,
+  ProjectMemberNames,
 } from "./Style";
 import type { DragEvent, PointerEvent } from "react";
 import { isValidProjectLink } from "utils/portfolio/projectLink";
@@ -46,7 +50,9 @@ const validProjectLinkOrEmpty = (value?: string): string => {
 type Props = {
   project: PublicPortfolioProject;
   resolvedReturns?: Record<string, ResolvedGuideReturn>;
+  resolvedShowcaseProjects?: Record<string, ResolvedGroupShowcaseProject>;
   guideReturnResolution?: GuideReturnResolutionStatus;
+  showcaseProjectResolution?: GuideReturnResolutionStatus;
   onDragStartProject?: () => void;
   onDragEndProject?: () => void;
   onDragOverProject?: (event: DragEvent<HTMLElement>) => void;
@@ -60,7 +66,9 @@ type Props = {
 export const ProjectCard = ({
   project,
   resolvedReturns,
+  resolvedShowcaseProjects,
   guideReturnResolution,
+  showcaseProjectResolution,
   onDragStartProject,
   onDragEndProject,
   onDragOverProject,
@@ -71,8 +79,12 @@ export const ProjectCard = ({
   onPointerCancelProject,
 }: Props) => {
   const isGuideReturn = project.source === "guideReturn";
+  const isGroupShowcase = project.source === "groupShowcase";
   const resolvedReturn = isGuideReturn
     ? resolvedReturns?.[project.id]
+    : undefined;
+  const resolvedShowcaseProject = isGroupShowcase
+    ? resolvedShowcaseProjects?.[project.id]
     : undefined;
   const details =
     project.source === "guideReturn"
@@ -87,6 +99,22 @@ export const ProjectCard = ({
             figmaUrl: "",
           }
         : null
+      : project.source === "groupShowcase"
+        ? resolvedShowcaseProject
+          ? {
+              title: resolvedShowcaseProject.title,
+              description: resolvedShowcaseProject.description,
+              imageUrl: resolvedShowcaseProject.imageUrl,
+              technologies: [],
+              liveUrl: validProjectLinkOrEmpty(resolvedShowcaseProject.liveUrl),
+              secondaryUrl: validProjectLinkOrEmpty(
+                resolvedShowcaseProject.githubUrl
+              ),
+              figmaUrl: validProjectLinkOrEmpty(
+                resolvedShowcaseProject.figmaUrl
+              ),
+            }
+          : null
       : {
           title: project.title,
           description: project.description,
@@ -121,17 +149,29 @@ export const ProjectCard = ({
 
   if (!details) {
     const unavailableTitle =
-      guideReturnResolution === "loading"
-        ? "Loading submitted project…"
-        : guideReturnResolution === "error"
-          ? "Could not load submitted project"
-          : "Submitted project unavailable";
+      isGroupShowcase
+        ? showcaseProjectResolution === "loading"
+          ? "Loading group project…"
+          : showcaseProjectResolution === "error"
+            ? "Could not load group project"
+            : "Group project unavailable"
+        : guideReturnResolution === "loading"
+          ? "Loading submitted project…"
+          : guideReturnResolution === "error"
+            ? "Could not load submitted project"
+            : "Submitted project unavailable";
     const unavailableDescription =
-      guideReturnResolution === "loading"
-        ? "Loading submission details…"
-        : guideReturnResolution === "error"
-          ? "See the message above for details."
-          : "This submitted project is currently unavailable.";
+      isGroupShowcase
+        ? showcaseProjectResolution === "loading"
+          ? "Loading showcase details…"
+          : showcaseProjectResolution === "error"
+            ? "See the message above for details."
+            : "This group project is no longer available on the public showcase."
+        : guideReturnResolution === "loading"
+          ? "Loading submission details…"
+          : guideReturnResolution === "error"
+            ? "See the message above for details."
+            : "This submitted project is currently unavailable.";
 
     return (
       <ProjectCardContainer
@@ -183,7 +223,21 @@ export const ProjectCard = ({
       )}
       <GalleryItemContent>
         {dragHandle}
-        <GalleryItemTitle>{title}</GalleryItemTitle>
+        {isGroupShowcase ? (
+          <ProjectTitleRow>
+            <GalleryItemTitle>{title}</GalleryItemTitle>
+            <ProjectSourceBadge>Group project</ProjectSourceBadge>
+          </ProjectTitleRow>
+        ) : (
+          <GalleryItemTitle>{title}</GalleryItemTitle>
+        )}
+        {isGroupShowcase &&
+          resolvedShowcaseProject &&
+          resolvedShowcaseProject.memberNames.length > 0 && (
+            <ProjectMemberNames aria-label="Visible project team members">
+              {resolvedShowcaseProject.memberNames.join(", ")}
+            </ProjectMemberNames>
+          )}
         {isLong ? (
           <DescriptionHover tabIndex={0}>
             <GalleryItemDescription aria-hidden="true">
@@ -197,7 +251,7 @@ export const ProjectCard = ({
         {technologies.length > 0 && (
           <GalleryTopicTags aria-label="Technologies">
             {visibleTechnologies.map((tech) => (
-              <GalleryTopicTag key={tech}>#{tech}</GalleryTopicTag>
+              <GalleryTopicTag key={tech}>{tech}</GalleryTopicTag>
             ))}
             {hiddenTechnologies.length > 0 && (
               <GalleryTopicMore
@@ -207,7 +261,7 @@ export const ProjectCard = ({
                 +{hiddenTechnologies.length}
                 <GalleryTopicPopover aria-hidden="true">
                   {hiddenTechnologies.map((tech) => (
-                    <GalleryTopicTag key={tech}>#{tech}</GalleryTopicTag>
+                    <GalleryTopicTag key={tech}>{tech}</GalleryTopicTag>
                   ))}
                 </GalleryTopicPopover>
               </GalleryTopicMore>
@@ -223,6 +277,7 @@ export const ProjectCard = ({
                 rel="noopener noreferrer"
                 $primary
                 $multiple={hasMultipleLinks}
+                $halfWidth={!hasMultipleLinks}
               >
                 <FiArrowUpRight aria-hidden="true" size={18} />
                 {isGuideReturn ? "Live version" : "Live page"}
@@ -235,6 +290,7 @@ export const ProjectCard = ({
                 rel="noopener noreferrer"
                 $primary={false}
                 $multiple={hasMultipleLinks}
+                $halfWidth={!hasMultipleLinks}
               >
                 {isGuideReturn ? (
                   <FiArrowUpRight aria-hidden="true" size={18} />
@@ -251,10 +307,25 @@ export const ProjectCard = ({
                 rel="noopener noreferrer"
                 $primary={false}
                 $multiple={hasMultipleLinks}
+                $halfWidth={!hasMultipleLinks}
               >
                 Figma
               </GalleryActionLink>
             )}
+          </GalleryActions>
+        )}
+        {isGroupShowcase && resolvedShowcaseProject?.showcaseUrl && (
+          <GalleryActions $multiple={false}>
+            <GalleryActionLink
+              href={resolvedShowcaseProject.showcaseUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              $primary
+              $multiple={false}
+              $halfWidth
+            >
+              Showcase
+            </GalleryActionLink>
           </GalleryActions>
         )}
       </GalleryItemContent>

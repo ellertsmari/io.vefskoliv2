@@ -10,7 +10,7 @@ import TopBar from "./builder/TopBar";
 import StepRail from "./builder/StepRail";
 import SidePanel from "./builder/SidePanel";
 import Preview from "./builder/Preview";
-import type { PortfolioStepId } from "./builder/steps";
+import { getCompletedSteps, type PortfolioStepId } from "./builder/steps";
 import PublishDialog from "./publish/PublishDialog";
 
 export default function PortfolioBuilderPage() {
@@ -46,7 +46,9 @@ export default function PortfolioBuilderPage() {
     canPublish,
     error,
     setTheme,
+    markThemeVisited,
     setAccentColor,
+    updateTextStyle,
     addProject,
     updateProject,
     removeProject,
@@ -61,7 +63,13 @@ export default function PortfolioBuilderPage() {
     hasUnpublishedChanges,
     visibility,
     setVisibility,
+    notice,
   } = useDraft();
+
+  const changeStep = (step: PortfolioStepId) => {
+    setActiveStep(step);
+    if (step === "theme") markThemeVisited();
+  };
 
   const publicationStatus = !isLoaded
     ? "Checking portfolio..."
@@ -80,15 +88,21 @@ export default function PortfolioBuilderPage() {
         publishDisabled={!canPublish}
         user={user}
       />
+      {notice && (
+        <p className={styles.notice} role="status">
+          {notice}
+        </p>
+      )}
 
       <div className={styles.workspace}>
-        <StepRail activeStep={activeStep} onStepChange={setActiveStep} />
+        <StepRail activeStep={activeStep} onStepChange={changeStep} completedSteps={getCompletedSteps(draft)} />
         {isLoaded && !error && (
           <SidePanel
             activeStep={activeStep}
             draft={draft}
             setTheme={setTheme}
             setAccentColor={setAccentColor}
+            updateTextStyle={updateTextStyle}
             profile={draft.content.profile}
             availability={draft.content.availability}
             updateProfile={updateProfile}
@@ -99,7 +113,7 @@ export default function PortfolioBuilderPage() {
             reorderProject={reorderProject}
             updateContact={updateContact}
             contactReady={isLoaded && !error}
-            onStepChange={setActiveStep}
+            onStepChange={changeStep}
             onPublish={() => setPublishDialogOpen(true)}
             publishDisabled={!canPublish || isPublishing}
           />

@@ -80,12 +80,17 @@ const projectSchema = new Schema(
 
     source: {
       type: Schema.Types.String,
-      enum: ["custom", "guideReturn"],
+      enum: ["custom", "guideReturn", "groupShowcase"],
       default: "custom",
       required: true,
     },
 
     returnId: {
+      type: Schema.Types.String,
+      required: false,
+    },
+
+    teamId: {
       type: Schema.Types.String,
       required: false,
     },
@@ -185,6 +190,30 @@ const contentSchema = new Schema(
 
     accentColor: {
       type: Schema.Types.String,
+      required: false,
+    },
+
+    nameStyle: {
+      type: Schema.Types.String,
+      enum: ["outline", "filled"],
+      required: false,
+    },
+
+    nameFont: {
+      type: Schema.Types.String,
+      enum: ["inter", "spaceGrotesk", "fraunces"],
+      required: false,
+    },
+
+    taglineFont: {
+      type: Schema.Types.String,
+      enum: ["dmSerif", "instrumentSerif", "fraunces"],
+      required: false,
+    },
+
+    taglineStyle: {
+      type: Schema.Types.String,
+      enum: ["regular", "italic"],
       required: false,
     },
   },
