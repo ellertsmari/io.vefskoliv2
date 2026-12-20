@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { SITE_URL } from "constants/site";
 import { getPublicGuides } from "serverActions/getPublicGuides";
 import { getPublicBriefs } from "serverActions/groups/getPublicBriefs";
+import { getPublicPortfolioSlugs } from "serverActions/portfolio/getPublicPortfolioSlugs";
 import { isoDate } from "utils/serialization";
 
 // Read from the database on each request rather than frozen at build time,
@@ -11,9 +12,10 @@ export const dynamic = "force-dynamic";
 const EPOCH = new Date(0).toISOString();
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [guides, briefs] = await Promise.all([
+  const [guides, briefs, portfolios] = await Promise.all([
     getPublicGuides().then((list) => list ?? []),
     getPublicBriefs(),
+    getPublicPortfolioSlugs(),
   ]);
   return [
     { url: SITE_URL, changeFrequency: "monthly", priority: 1 },
@@ -36,6 +38,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: brief.updated,
       changeFrequency: "monthly" as const,
       priority: 0.7,
+    })),
+    // Students want to be found by name. Hidden portfolios are not in this list.
+    ...portfolios.map(({ slug, updatedAt }) => ({
+      url: `${SITE_URL}/portfolio/${slug}`,
+      lastModified: updatedAt,
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
     })),
   ];
 }

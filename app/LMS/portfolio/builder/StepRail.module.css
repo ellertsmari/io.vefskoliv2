@@ -1,0 +1,89 @@
+.rail {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 76px;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding-top: 20px;
+  border-right: 1px solid var(--primary-black-10);
+  background: var(--primary-white);
+}
+
+.stepButton {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 76px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.iconBox {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-md);
+  background: var(--primary-white);
+}
+
+.iconBox img {
+  display: block;
+  width: 18px;
+  height: 18px;
+  filter: brightness(0) opacity(0.65);
+}
+
+.stepLabel {
+  color: var(--primary-black-60);
+  font-family: "Roboto Mono", monospace;
+  font-size: var(--text-xs);
+  font-weight: 400;
+  text-transform: uppercase;
+}
+
+.active .iconBox {
+  background: var(--primary-black-100);
+}
+
+.active .iconBox img {
+  filter: brightness(0) invert(1);
+}
+
+.active .stepLabel {
+  color: var(--primary-black-100);
+  font-weight: 500;
+}
+
+.stepButton:hover .iconBox {
+  outline: 1px solid var(--primary-black-30);
+}
+
+.stepButton:focus-visible {
+  outline: 2px solid var(--primary-black-100);
+  outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .rail {
+    flex: 0 0 auto;
+    flex-direction: row;
+    justify-content: space-around;
+    gap: 0;
+    padding: 12px 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--primary-black-10);
+  }
+
+  .stepButton {
+    width: 25%;
+  }
+}
+
+.iconBox { position: relative; }
+.done { position: absolute; top: -3px; right: -3px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent-green-100); color: var(--primary-white); display: grid; place-items: center; font-size: 10px; line-height: 1; }
