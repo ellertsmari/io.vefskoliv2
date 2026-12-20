@@ -229,3 +229,5 @@ describe("Portfolio preview page", () => {
     expect(getMyShowcaseTeams).toHaveBeenCalledWith([showcaseProject.teamId]);
   });
 });
+
+ jest.mock("serverActions/portfolio/deletePortfolio", () => ({ deletePortfolio: jest.fn() }));

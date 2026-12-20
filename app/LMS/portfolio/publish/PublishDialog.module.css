@@ -276,7 +276,8 @@
 }
 
 .primaryButton,
-.secondaryButton {
+.secondaryButton,
+.destructiveButton {
   box-sizing: border-box;
   display: inline-flex;
   align-items: center;
@@ -296,7 +297,8 @@
   color: var(--primary-white);
 }
 
-.primaryButton:disabled {
+.primaryButton:disabled,
+.destructiveButton:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
@@ -307,9 +309,17 @@
   color: var(--primary-black-100);
 }
 
+.destructiveButton {
+  border: 1px solid var(--error-failure-100);
+  background: var(--error-failure-100);
+  color: var(--primary-black-100);
+}
+
 .primaryButton:focus-visible,
 .secondaryButton:focus-visible,
-.closeButton:focus-visible {
+.destructiveButton:focus-visible,
+.closeButton:focus-visible,
+.publishSuccess:focus-visible {
   outline: 2px solid var(--primary-black-100);
   outline-offset: 2px;
 }

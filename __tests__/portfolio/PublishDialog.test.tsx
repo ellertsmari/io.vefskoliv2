@@ -1,7 +1,69 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import PublishDialog from "../../app/LMS/portfolio/publish/PublishDialog";
+import styles from "../../app/LMS/portfolio/publish/PublishDialog.module.css";
 
 describe("PublishDialog", () => {
+  const deleteProps = {
+    open: true,
+    slug: "anna",
+    onSlugChange: jest.fn(),
+    publishedSlug: "anna",
+    visibility: "public" as const,
+    onVisibilityChange: jest.fn(),
+    siteOrigin: "https://example.com",
+    onClose: jest.fn(),
+    onPublish: jest.fn(),
+  };
+
+  it("focuses Cancel during deletion confirmation and returns focus on cancel", () => {
+    const onDelete = jest.fn();
+    render(<PublishDialog {...deleteProps} onDelete={onDelete} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete my portfolio" }));
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    expect(cancel).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Confirm deletion" })).toHaveClass(
+      styles.destructiveButton
+    );
+    expect(screen.getByRole("button", { name: "Publish portfolio" })).toBeDisabled();
+
+    fireEvent.click(cancel);
+    expect(onDelete).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Delete my portfolio" })).toHaveFocus();
+    expect(screen.queryByRole("button", { name: "Confirm deletion" })).not.toBeInTheDocument();
+  });
+
+  it("focuses the success message after confirming deletion", async () => {
+    const onDelete = jest.fn().mockResolvedValue({ success: true, data: undefined });
+    const { rerender } = render(<PublishDialog {...deleteProps} onDelete={onDelete} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete my portfolio" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm deletion" }));
+
+    const message = await screen.findByText("Portfolio deleted. Your local draft is still saved.");
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(message).toHaveAttribute("role", "status");
+    expect(message).toHaveAttribute("tabindex", "-1");
+    expect(message).toHaveFocus();
+
+    rerender(<PublishDialog {...deleteProps} publishedSlug={null} onDelete={onDelete} />);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Delete my portfolio" })).not.toBeInTheDocument();
+    expect(message).toHaveFocus();
+  });
+
+  it("keeps confirmation available when deletion fails", async () => {
+    const onDelete = jest.fn().mockResolvedValue({ success: false, message: "Delete failed." });
+    render(<PublishDialog {...deleteProps} onDelete={onDelete} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete my portfolio" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm deletion" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Delete failed.");
+    expect(screen.getByRole("button", { name: "Confirm deletion" })).toBeEnabled();
+    expect(screen.queryByText("Portfolio deleted. Your local draft is still saved.")).not.toBeInTheDocument();
+  });
+
   it("requires acknowledgement before publishing a changed slug and shows friendly server link errors", async () => {
     const onPublish = jest.fn().mockResolvedValue({
       success: false,

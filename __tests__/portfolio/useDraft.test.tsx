@@ -16,11 +16,16 @@ jest.mock("serverActions/portfolio/publish", () => ({
   publishPortfolio: jest.fn(),
 }));
 
+jest.mock("serverActions/portfolio/deletePortfolio", () => ({
+  deletePortfolio: jest.fn(),
+}));
+
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useDraft } from "../../app/LMS/portfolio/builder/useDraft";
 import { getMyPortfolio } from "serverActions/portfolio/getMyPortfolio";
 import { getPortfolioStudentId } from "serverActions/portfolio/getPortfolioStudentId";
 import { publishPortfolio } from "serverActions/portfolio/publish";
+import { deletePortfolio } from "serverActions/portfolio/deletePortfolio";
 import { mockPortfolioContent } from "utils/portfolio/mockPortfolio";
 
 describe("useDraft", () => {
@@ -842,6 +847,49 @@ describe("useDraft", () => {
     expect(getMyPortfolio).toHaveBeenCalled();
     expect(result.current.error).toBeNull();
   });
+  it("preserves the current draft when deleting a published portfolio and reloading", async () => {
+    jest.mocked(getMyPortfolio).mockResolvedValue({
+      success: true,
+      data: {
+        content: {
+          ...mockPortfolioContent,
+          availability: {
+            ...mockPortfolioContent.availability,
+            availableFrom: mockPortfolioContent.availability.availableFrom.toISOString(),
+          },
+        },
+        slug: "anna",
+        visibility: "public",
+        publishedAt: "2026-12-01T00:00:00.000Z",
+        updatedAt: "2026-12-01T00:00:00.000Z",
+      },
+    });
+    jest.mocked(deletePortfolio).mockResolvedValue({ success: true, data: undefined });
+
+    const first = renderHook(() => useDraft());
+    await waitFor(() => expect(first.result.current.isLoaded).toBe(true));
+    act(() => first.result.current.updateProfile({ name: "Unpublished edit" }));
+
+    await act(async () => {
+      expect((await first.result.current.deletePublishedPortfolio()).success).toBe(true);
+    });
+
+    expect(deletePortfolio).toHaveBeenCalledTimes(1);
+    expect(first.result.current.publishedSlug).toBeNull();
+    expect(first.result.current.hasLocalChanges).toBe(true);
+    expect(first.result.current.draft.basedOn).toBeNull();
+    const saved = JSON.parse(localStorage.getItem("portfolio-draft:test-student")!);
+    expect(saved.content.profile.name).toBe("Unpublished edit");
+    expect(saved.basedOn).toBeNull();
+
+    first.unmount();
+    jest.mocked(getMyPortfolio).mockResolvedValue({ success: true, data: null });
+    const second = renderHook(() => useDraft());
+    await waitFor(() => expect(second.result.current.isLoaded).toBe(true));
+    expect(second.result.current.publishedSlug).toBeNull();
+    expect(second.result.current.draft.content.profile.name).toBe("Unpublished edit");
+  });
+
   it("compares edits with the published content", async () => {
     jest.mocked(getPortfolioStudentId).mockResolvedValue("status-student");
     jest.mocked(getMyPortfolio).mockResolvedValue({
