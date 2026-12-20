@@ -1,0 +1,34 @@
+.builder {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  background: var(--primary-white);
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.notice {
+  margin: 0;
+  padding: 10px 24px;
+  background: var(--theme-module3-10);
+  color: var(--theme-module3-hover);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.workspace {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+@media (max-width: 700px) {
+  .builder {
+    height: auto;
+  }
+
+  .workspace {
+    flex-direction: column;
+  }
+}

@@ -5,6 +5,7 @@ import robots from "../../app/robots";
 import sitemap from "../../app/sitemap";
 import { getPublicGuides } from "serverActions/getPublicGuides";
 import { getPublicBriefs } from "serverActions/groups/getPublicBriefs";
+import { getPublicPortfolioSlugs } from "serverActions/portfolio/getPublicPortfolioSlugs";
 
 jest.mock("serverActions/getPublicGuides", () => ({
   getPublicGuides: jest.fn(),
@@ -12,6 +13,13 @@ jest.mock("serverActions/getPublicGuides", () => ({
 jest.mock("serverActions/groups/getPublicBriefs", () => ({
   getPublicBriefs: jest.fn(),
 }));
+jest.mock("serverActions/portfolio/getPublicPortfolioSlugs", () => ({
+  getPublicPortfolioSlugs: jest.fn(),
+}));
+
+beforeEach(() => {
+  (getPublicPortfolioSlugs as jest.Mock).mockResolvedValue([]);
+});
 
 describe("robots.txt", () => {
   it("opens the site, closes the login side and points at the sitemap", () => {
@@ -19,6 +27,11 @@ describe("robots.txt", () => {
     expect(result.sitemap).toBe("https://io.vefskoli.is/sitemap.xml");
     expect(result.rules).toMatchObject({ userAgent: "*", allow: "/" });
     expect((result.rules as { disallow: string[] }).disallow).toContain("/LMS/");
+  });
+
+  it("lets search engines read the student portfolios", () => {
+    const { disallow } = robots().rules as { disallow: string[] };
+    expect(disallow.some((path) => "/portfolio/anna-jonsdottir".startsWith(path))).toBe(false);
   });
 });
 
@@ -50,6 +63,21 @@ describe("sitemap.xml", () => {
     expect(urls[5]).not.toHaveProperty("lastModified");
     expect(urls[6].lastModified).toBe("2026-10-01");
     expect(urls[7].lastModified).toBe("2026-08-20");
+  });
+
+  it("lists every public portfolio with the date it last changed", async () => {
+    (getPublicGuides as jest.Mock).mockResolvedValue([]);
+    (getPublicBriefs as jest.Mock).mockResolvedValue([]);
+    (getPublicPortfolioSlugs as jest.Mock).mockResolvedValue([
+      { slug: "anna-jonsdottir", updatedAt: "2026-11-30T12:00:00.000Z" },
+    ]);
+
+    const urls = await sitemap();
+
+    expect(urls.at(-1)).toMatchObject({
+      url: "https://io.vefskoli.is/portfolio/anna-jonsdottir",
+      lastModified: "2026-11-30T12:00:00.000Z",
+    });
   });
 
   it("still lists the public pages when the guides can't be read", async () => {
