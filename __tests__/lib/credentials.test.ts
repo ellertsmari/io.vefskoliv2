@@ -35,6 +35,38 @@ describe("verifyCredentials", () => {
     expect(result?._id.toString()).toBe(user._id.toString());
   });
 
+  it("ignores capitals, in what is typed and in what is stored", async () => {
+    const lower = await createDummyUser("user", {
+      email: "anna@example.com",
+      password: await hash(),
+    });
+    const mixed = await createDummyUser("user", {
+      email: "Bjorn@Example.com",
+      password: await hash(),
+    });
+
+    const typedWithCapital = await attempt("Anna@Example.com", PASSWORD);
+    const storedWithCapital = await attempt("bjorn@example.com", PASSWORD);
+
+    expect(typedWithCapital?._id.toString()).toBe(lower._id.toString());
+    expect(storedWithCapital?._id.toString()).toBe(mixed._id.toString());
+  });
+
+  it("does not guess between accounts that differ only in capitals", async () => {
+    const first = await createDummyUser("user", {
+      email: "Anna@example.com",
+      password: await hash(),
+    });
+    await createDummyUser("user", {
+      email: "ANNA@example.com",
+      password: await hash(),
+    });
+
+    expect(await attempt("anna@example.com", PASSWORD)).toBeNull();
+    const exact = await attempt("Anna@example.com", PASSWORD);
+    expect(exact?._id.toString()).toBe(first._id.toString());
+  });
+
   it("returns null for a wrong password and for an unknown address", async () => {
     const user = await createDummyUser("user", { password: await hash() });
 

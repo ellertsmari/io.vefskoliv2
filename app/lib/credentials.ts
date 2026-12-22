@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
-import { User, type UserDocument } from "models/user";
+import type { UserDocument } from "models/user";
 import { consume, isLimited, rateLimitKey, reset } from "utils/rateLimit";
+import { findUserByEmail } from "./findUserByEmail";
 import { PendingApprovalError, RateLimitedError } from "./authErrors";
 
 /**
@@ -15,17 +16,11 @@ export const LOGIN_LIMITS = {
   perIp: { limit: 30, windowSeconds: 15 * 60 },
 } as const;
 
-async function getUser(
-  email: string,
-  options: { withPassword?: boolean } = {}
-): Promise<UserDocument | null> {
+async function getUser(email: string): Promise<UserDocument | null> {
   try {
     // The password hash is `select: false` on the schema; only the credentials
     // `authorize` flow opts in to it for bcrypt comparison.
-    const query = User.findOne({ email });
-    if (options.withPassword) query.select("+password");
-    const user: UserDocument | null = await query;
-    return user;
+    return await findUserByEmail(email, { withPassword: true });
   } catch (error) {
     throw new Error("Failed to fetch user.");
   }
@@ -59,7 +54,7 @@ export async function verifyCredentials({
   ]);
   if (!byEmail.allowed || !byIp.allowed) throw new RateLimitedError();
 
-  const user = await getUser(email, { withPassword: true });
+  const user = await getUser(email);
   const passwordsMatch = user
     ? await bcrypt.compare(password, user.password)
     : false;

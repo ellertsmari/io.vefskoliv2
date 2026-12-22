@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { validateLTIToken, extractUserInfo, extractContextInfo, extractGradingInfo, LTIAuthError } from '../../../lib/lti-auth';
 import { getUserRoleFromLTI, getLTIConfig, LTI_MESSAGE_TYPES } from '../../../lib/lti-config';
 import { User } from '../../../models/user';
+import { findUserByEmail, normalizeEmail } from '../../../lib/findUserByEmail';
 import { LTILaunch } from '../../../models/lti-launch';
 import { SignJWT } from 'jose';
 import { validateLTIState, consumeLTIState } from '../../../lib/lti-state-store';
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest) {
     // holds that address in Canvas later.
     let user =
       (await User.findOne({ ltiId: userInfo.id })) ??
-      (await User.findOne({ email: userInfo.email }));
+      (await findUserByEmail(userInfo.email));
     
     if (!user) {
       // Create new user from LTI data
@@ -63,7 +64,7 @@ export async function POST(request: NextRequest) {
       
       user = new User({
         name: userInfo.name,
-        email: userInfo.email,
+        email: normalizeEmail(userInfo.email),
         password: hashedPassword, // Store hashed password
         role: userRole,
         ltiId: userInfo.id,

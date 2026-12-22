@@ -4,6 +4,7 @@ import bcrypt from "bcrypt";
 import { User } from "../models/user";
 import { z } from "zod";
 import { consume, rateLimitKey } from "../utils/rateLimit";
+import { findUserByEmail, normalizeEmail } from "../lib/findUserByEmail";
 import { getClientIp } from "../lib/clientIp";
 import {
   failure,
@@ -76,6 +77,12 @@ export async function signUp(
     // bufferCommands is disabled on the connection, so User.create fails on a
     // cold start unless we connect explicitly (previously this relied on some
     // earlier request having already opened the connection).
+    // The unique index sees "Anna@…" and "anna@…" as different, and an older
+    // account may be stored with capitals.
+    if (await findUserByEmail(email)) {
+      return failure("User with this email already exists.");
+    }
+
     await User.create({
       name: firstName + " " + lastName,
       email,
@@ -110,7 +117,11 @@ const SignupFormSchema = z.object({
     .string()
     .min(2, { message: "Last name must be at least 2 characters long." })
     .trim(),
-  email: z.string().email({ message: "Please enter a valid email." }).trim(),
+  email: z
+    .string()
+    .trim()
+    .email({ message: "Please enter a valid email." })
+    .transform(normalizeEmail),
   password: z
     .string()
     .min(8, { message: "Your password must be at least 8 characters long" })

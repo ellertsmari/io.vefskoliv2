@@ -35,6 +35,13 @@ jest.mock("../../app/lib/clientIp", () => ({
 }));
 import { consume } from "utils/rateLimit";
 
+// The lookup needs a database and has its own tests (credentials.test.ts).
+jest.mock("../../app/lib/findUserByEmail", () => ({
+  ...jest.requireActual("../../app/lib/findUserByEmail"),
+  findUserByEmail: jest.fn().mockResolvedValue(null),
+}));
+import { findUserByEmail } from "../../app/lib/findUserByEmail";
+
 describe("signUp", () => {
   afterEach(() => {
     jest.clearAllMocks();
@@ -103,6 +110,29 @@ describe("signUp", () => {
         password: ["Your password must be at least 8 characters long"],
       });
     }
+  });
+
+  it("stores the address in lowercase", async () => {
+    const create = jest
+      .spyOn(User, "create")
+      .mockResolvedValueOnce({} as never);
+    const formData = validForm();
+    formData.set("email", "John.Doe@Example.com");
+
+    await signUp(undefined, formData);
+
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ email }));
+  });
+
+  it("refuses an address that is taken in another capitalisation", async () => {
+    const create = jest.spyOn(User, "create");
+    (findUserByEmail as jest.Mock).mockResolvedValueOnce({ email: "John.Doe@example.com" });
+
+    const result = await signUp(undefined, validForm());
+
+    expect(result.success).toBe(false);
+    expect(result.message).toBe("User with this email already exists.");
+    expect(create).not.toHaveBeenCalled();
   });
 
   it("tells the user when the email is already registered", async () => {
