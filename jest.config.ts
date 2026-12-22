@@ -49,8 +49,11 @@ const jestConfig = async () => {
   const generated = await createJestConfig(config)();
   return {
     ...generated,
+    // mongodb: driver 7 loads "os" with a dynamic import(), which jest's
+    // sandbox refuses unless it is compiled to a require. Untransformed, every
+    // connection fails with "Missing required sub-document 'driver'".
     transformIgnorePatterns: [
-      "/node_modules/(?!(react-session-hooks|jose|next-auth|@auth|@panva|preact|preact-render-to-string|oauth4webapi)/)",
+      "/node_modules/(?!(react-session-hooks|jose|next-auth|@auth|@panva|preact|preact-render-to-string|oauth4webapi|mongodb)/)",
       "^.+\\.module\\.(css|sass|scss)$",
     ],
   };

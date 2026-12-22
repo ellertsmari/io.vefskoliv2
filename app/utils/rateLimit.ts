@@ -61,7 +61,8 @@ export async function consume(
           },
         },
       ],
-      { upsert: true, new: true, lean: true }
+      // Mongoose 9 refuses an update written as a pipeline unless asked.
+      { upsert: true, new: true, lean: true, updatePipeline: true }
     );
 
   let row;

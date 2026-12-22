@@ -89,7 +89,7 @@ export type UserType = InferSchemaType<typeof userSchema> & {
   _id: Types.ObjectId;
 };
 export type UserWithIdType = UserType & { id: Types.ObjectId };
-export type UserDocument = UserType & Document & UserMethods;
+export type UserDocument = UserType & Document & UserMethods & { id: string };
 type UserModel = Model<UserInfo, {}, UserMethods>;
 
 export const User =
