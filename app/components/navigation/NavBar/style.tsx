@@ -110,7 +110,9 @@ export const MobileNav = styled(Nav)`
   display: flex;
   flex-direction: row;
   justify-content: space-between;
-  gap: 8px;
+  /* Eight 40px links have to fit a phone's width, so they shrink before the
+     panel is cut off, and space-between spreads whatever room is left. */
+  gap: 0;
 
   @media (min-width: ${breakpoint}) {
     display: none;
@@ -118,7 +120,8 @@ export const MobileNav = styled(Nav)`
 `;
 
 export const MobileNavbarButton = styled(NavbarButton)`
-  width: 40px;
+  flex: 0 1 40px;
+  min-width: 0;
   height: 40px;
   display: flex;
   border-radius: var(--radius-md);

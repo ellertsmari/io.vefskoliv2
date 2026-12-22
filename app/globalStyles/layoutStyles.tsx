@@ -6,6 +6,9 @@ const breakpoint =  "840px";
 
 export const LayoutGrid = styled.div`
   display: grid;
+  /* minmax(0, …): a plain 1fr track grows to fit its widest child, which
+     made every page wider than a phone. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 15fr;
   grid-template-areas:
     "topbar"
